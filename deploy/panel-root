@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Root helper. Runs only one fixed action requested by the web panel; request contents are untrusted.
+set -uo pipefail
+BASE=${PANEL_OPS_DIR:-/var/lib/oscam-panel}
+SITE=${PANEL_SITE:-/etc/nginx/sites-available/oscam-panel}
+REQ=$BASE/requests
+
+svc() { systemctl "$1" "$2"; }
+report() { { date -u '+%Y-%m-%d %H:%M UTC'; echo "$1"; echo "$2" | tail -n 12; } > "$BASE/status"; chmod 644 "$BASE/status"; }
+
+# installs a published release; the repository name comes from a root-owned file, never from the web
+update() {
+    local tag=$1 repo tmp out dest=${PANEL_DEST:-/opt/oscam-panel}
+    repo=$(head -n1 "$BASE/repo" 2>/dev/null)
+    [[ $tag =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ && $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { report failed "Invalid version or repository"; return; }
+    tmp=$(mktemp -d) || return
+    mkdir "$tmp/new" "$tmp/old"
+    if ! out=$(curl -fsSL --max-time 120 -o "$tmp/release.tgz" "https://github.com/$repo/archive/refs/tags/$tag.tar.gz" 2>&1 \
+            && tar -xzf "$tmp/release.tgz" -C "$tmp/new" --strip-components=1 2>&1); then
+        report failed "$out"
+    elif [ ! -f "$tmp/new/install.sh" ] || [ ! -f "$tmp/new/src/Updater.php" ]; then
+        report failed "$tag is not a panel release that can be installed"
+    else
+        cp -a "$dest/src" "$dest/public" "$dest/bin" "$dest/deploy" "$tmp/old/"
+        if out=$(bash "$tmp/new/install.sh" 2>&1); then report ok "Installed $tag"
+        else
+            rm -rf "$dest/src" "$dest/public" "$dest/bin" "$dest/deploy"
+            cp -a "$tmp/old/." "$dest/"
+            cp "$dest/deploy/cron.d-oscam-panel" /etc/cron.d/oscam-panel 2>/dev/null
+            report failed "$tag did not install; the previous files were restored
+$out"
+        fi
+    fi
+    rm -rf "$tmp"
+}
+
+cert_info() {
+    local pem end name
+    pem=$(sed -nE 's/^\s*ssl_certificate\s+([^; ]+);.*/\1/p' "$SITE" | head -n1)
+    end=$(openssl x509 -in "$pem" -noout -enddate 2>/dev/null | cut -d= -f2)
+    name=$(openssl x509 -in "$pem" -noout -subject -nameopt multiline 2>/dev/null | sed -nE 's/.*commonName\s*=\s*//p')
+    printf '%s\n%s\n' "$name" "$end" > "$BASE/cert"; chmod 644 "$BASE/cert"
+}
+
+certificate() {
+    local domain=$1 email=$2 out live
+    local domain_re='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+    local email_re='^[A-Za-z0-9._%+][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$'
+    [[ $domain =~ $domain_re && $email =~ $email_re ]] || { report failed "Invalid domain or email"; return; }
+    if ! out=$(certbot certonly --nginx -d "$domain" --cert-name "$domain" -m "$email" --agree-tos -n \
+            --keep-until-expiring --deploy-hook "/opt/oscam-panel/deploy/panel-root renewed" 2>&1); then
+        report failed "$out"; return
+    fi
+    live=/etc/letsencrypt/live/$domain
+    cp "$SITE" "$SITE.bak"
+    sed -i -E "s|^(\s*ssl_certificate)\s+.*;|\1 $live/fullchain.pem;|; s|^(\s*ssl_certificate_key)\s+.*;|\1 $live/privkey.pem;|" "$SITE"
+    if nginx -t -q; then svc reload nginx; report ok "Certificate is active for $domain"
+    else cp "$SITE.bak" "$SITE"; report failed "nginx rejected the new certificate; previous setup restored"; fi
+}
+
+case ${1:-run} in
+    info) cert_info ;;
+    renewed) svc reload nginx; cert_info ;;
+    run)
+        domain= email= do_cert= tag=
+        if [ -f "$REQ/update" ] && [ ! -L "$REQ/update" ]; then
+            read -r tag < <(head -c 40 "$REQ/update")
+        fi
+        if [ -f "$REQ/certificate" ] && [ ! -L "$REQ/certificate" ]; then
+            do_cert=1
+            { read -r domain; read -r email; } < <(head -c 600 "$REQ/certificate")
+        fi
+        find "$REQ" -mindepth 1 -delete
+        [ -z "$do_cert" ] || certificate "$domain" "$email"
+        [ -z "$tag" ] || update "$tag"
+        cert_info ;;
+esac

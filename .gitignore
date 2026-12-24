@@ -1,0 +1,4 @@
+config.php
+data/*
+config.php.tmp
+__pycache__/

@@ -1,0 +1,6 @@
+[Unit]
+Description=OSCam Panel system requests
+
+[Service]
+Type=oneshot
+ExecStart=/opt/oscam-panel/deploy/panel-root

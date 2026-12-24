@@ -1,0 +1,160 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+function ask(string $label, bool $hidden = false): string
+{
+    echo "$label: ";
+    $tty = $hidden && stream_isatty(STDIN);
+    if ($tty) {
+        shell_exec('stty -echo');
+    }
+    $line = fgets(STDIN);
+    if ($tty) {
+        shell_exec('stty echo');
+        echo "\n";
+    }
+    if ($line === false) {
+        exit(0);
+    }
+    return rtrim($line, "\r\n");
+}
+
+/** Creates config.php once. Everything else is set on the Settings page. */
+function init_config(): void
+{
+    $file = getenv('PANEL_CONFIG') ?: dirname(__DIR__) . '/config.php';
+    if (is_file($file)) {
+        return;
+    }
+    $config = [
+        'app_key' => base64_encode(random_bytes(32)),
+        'oscam' => ['url' => 'http://127.0.0.1:8888', 'username' => '', 'password' => ''],
+        'security' => ['secure_cookies' => true],
+    ];
+    umask(0077);
+    if (file_put_contents($file, "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($config, true) . ";\n", LOCK_EX) === false) {
+        throw new RuntimeException("Cannot write $file");
+    }
+    echo "config.php created. Back it up: app_key encrypts client passwords.\n";
+}
+
+/** Creates admin / admin when no admin exists. */
+function first_admin(Panel $p): void
+{
+    if ($p->db->value('SELECT COUNT(*) FROM users WHERE role=\'admin\'') > 0) {
+        return;
+    }
+    $p->db->run('INSERT INTO users(username,pw_hash,role,created_at) VALUES(?,?,?,?)',
+        ['admin', Security::hash('admin'), 'admin', date('Y-m-d H:i:s')]);
+    echo "Admin account created: admin / admin (change it at first sign-in).\n";
+}
+
+function run(string $command, array $args): void
+{
+    if ($command === 'init') {
+        init_config();
+        return;
+    }
+    $p = panel_boot();
+    $find = fn(string $name) => $p->db->one('SELECT * FROM users WHERE username=?', [$name]) ?? throw new UserError('No such account');
+    switch ($command) {
+        case 'create-admin':
+            $name = $args[0] ?? ask('Admin username');
+            $p->createUser($name, ask('Password', true), 'admin');
+            echo "Admin created.\n";
+            break;
+        case 'first-admin':
+            first_admin($p);
+            break;
+        case 'passwd':
+            $u = $find($args[0] ?? ask('Username'));
+            $p->setPassword((int) $u['id'], ask('New password', true));
+            echo "Password changed.\n";
+            break;
+        case 'reset-2fa':
+            $u = $find($args[0] ?? ask('Username'));
+            $p->db->run("UPDATE users SET totp_enc='' WHERE id=?", [$u['id']]);
+            echo "2FA removed.\n";
+            break;
+        case 'unblock':
+            isset($args[0]) ? (new LoginGuard($p))->clear($args[0]) : $p->db->run('DELETE FROM ip_fails');
+            echo "Unblocked.\n";
+            break;
+        case 'cron':
+            $r = $p->cron();
+            (new DuckDns($p))->update();
+            (new System())->updater(dirname($p->db->path) . '/releases.json')->refresh();
+            echo "auto-deleted {$r['purged']}, synced {$r['done']}, failed {$r['failed']}\n";
+            break;
+        case 'sync':
+            $r = $p->sync(true);
+            echo "synced {$r['done']}, failed {$r['failed']}\n";
+            break;
+        case 'doctor':
+            $bad = 0;
+            echo 'OSCam Panel ' . PANEL_VERSION . "\n";
+            $line = function (bool $ok, string $text) use (&$bad): void {
+                echo ($ok ? '[ ok ] ' : '[FAIL] ') . $text . "\n";
+                $bad += $ok ? 0 : 1;
+            };
+            foreach (['sqlite3' => 'pdo_sqlite', 'curl' => 'curl', 'mbstring' => 'mbstring', 'xml' => 'simplexml', 'sodium' => 'sodium'] as $label => $ext) {
+                $line(extension_loaded($ext), "PHP extension $label");
+            }
+            $line(PHP_VERSION_ID >= 80100, 'PHP 8.1 or newer (' . PHP_VERSION . ')');
+            $cfgFile = getenv('PANEL_CONFIG') ?: dirname(__DIR__) . '/config.php';
+            $line((fileperms($cfgFile) & 0004) === 0, 'config.php is not world-readable');
+            $line(is_writable(dirname($p->db->path)), 'data directory is writable');
+            $line($p->db->value('SELECT COUNT(*) FROM users WHERE role=\'admin\' AND active=1') > 0, 'an active admin exists');
+            try {
+                $i = $p->api->info();
+                $line(true, "OSCam WebIf reachable, version {$i['version']}");
+                $line($i['readonly'] !== '1', 'WebIf is writable (httpreadonly = 0)');
+                $url = (string) parse_url($p->cfg['oscam']['url'], PHP_URL_HOST);
+                $line(in_array($url, ['127.0.0.1', 'localhost', '::1', '[::1]'], true), 'OSCam is reached over loopback (keep httpallowed = 127.0.0.1)');
+            } catch (Throwable $e) {
+                $line(false, 'OSCam WebIf: ' . $e->getMessage());
+            }
+            $line($p->cfg['security']['secure_cookies'] === true, 'secure cookies enabled (HTTPS)');
+            $pending = (int) $p->db->value("SELECT COUNT(*) FROM clients WHERE sync_op<>''");
+            $line($pending === 0, "no pending sync changes ($pending)");
+            echo $bad ? "$bad problem(s) found.\n" : "All checks passed.\n";
+            if ($bad) {
+                exit(1);
+            }
+            break;
+        case 'status':
+            $i = $p->api->info();
+            $pending = $p->db->value("SELECT COUNT(*) FROM clients WHERE sync_op<>''");
+            echo "Panel " . PANEL_VERSION . " | OSCam reachable | uptime: {$i['uptime']} | pending changes: $pending\n";
+            break;
+        default:
+            echo "Commands: init, doctor, create-admin, passwd, reset-2fa, unblock, status, sync, cron, menu\n";
+    }
+}
+
+$command = $argv[1] ?? 'menu';
+do {
+    $interactive = $command === 'menu';
+    $choice = $command;
+    if ($interactive) {
+        echo "\n1) Status  2) Sync now  3) Create admin  4) Change password  5) Remove 2FA  6) Run cron  7) Doctor  0) Exit\n";
+        $choice = ['1' => 'status', '2' => 'sync', '3' => 'create-admin', '4' => 'passwd', '5' => 'reset-2fa', '6' => 'cron', '7' => 'doctor', '0' => 'exit'][ask('Choice')] ?? '';
+        if ($choice === 'exit') {
+            break;
+        }
+    }
+    try {
+        run($choice, array_slice($argv, 2));
+    } catch (Throwable $e) {
+        fwrite(STDERR, $e->getMessage() . "\n");
+        if (!$interactive) {
+            exit(1);
+        }
+    }
+} while ($interactive);
