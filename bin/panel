@@ -25,7 +25,6 @@ function ask(string $label, bool $hidden = false): string
     return rtrim($line, "\r\n");
 }
 
-/** Creates config.php once. Everything else is set on the Settings page. */
 function init_config(): void
 {
     $file = getenv('PANEL_CONFIG') ?: dirname(__DIR__) . '/config.php';

@@ -2,16 +2,16 @@
 $typed = fn(string $k, string $default) => (string) (is_string($old[$k] ?? null) ? $old[$k] : $default);
 $blocked = !$client && !$admin && ($full || !$options);
 $picked = current(array_filter($plans, fn(array $o) => $o['checked'])) ?: null;
-$step = fn(int $n, string $title) => '';
+$sec = fn(string $title) => $client ? '<section>' : '<section class="sec"><h3>' . $title . '</h3>';
 ?>
 <header class="page-head"><h1><?= $client ? sprintf(t('Edit %s'), e($client['username'])) : t('New client') ?></h1></header>
 <?php if ($blocked): ?>
 <?= empty_state('alert', $full ? t('Client limit reached.') : t('No prices yet.'), '<a class="btn" data-close href="' . e(list_url()) . '">' . e(t('Back to clients')) . '</a>') ?>
 <?php else: ?>
-<form method="post" class="panel narrow form<?= $client && !$admin ? '' : ' split' ?>">
+<form method="post" class="panel narrow form<?= $client && !$admin ? '' : ' split' ?><?= $client ? '' : ' new-client' ?>">
   <?= csrf_field() ?>
   <div class="col">
-  <?= $client ? '' : $step(1, t('Client details')) ?>
+  <?= $sec(t('Client details')) ?>
   <div class="fields">
     <?php if (!$client || $rename): ?><label class="field"><?= t('Username') ?><input type="text" name="username" id="username" dir="ltr" value="<?= e($typed('username', $client['username'] ?? '')) ?>" required minlength="3" maxlength="32"<?= $client ? '' : ' autofocus' ?> autocapitalize="none" autocomplete="off"></label><?php endif ?>
     <div class="field"><label for="password"><?= t('Password') ?></label>
@@ -19,11 +19,12 @@ $step = fn(int $n, string $title) => '';
         <button type="button" class="btn icon" data-fill-password="password" title="<?= t('Generate') ?>" aria-label="<?= t('Generate') ?>"><?= icon('key') ?></button></div></div>
     <label class="field"><?= t('Wilaya') ?><select name="wilaya"><option value="0"><?= t('Not set') ?></option><?php $wilaya = (int) $typed('wilaya', (string) ($client['wilaya'] ?? 0)); foreach (WILAYAS as $n => $name): ?><option value="<?= $n ?>"<?= $wilaya === $n ? ' selected' : '' ?>><?= sprintf('%02d - %s', $n, e($name)) ?></option><?php endforeach ?></select></label>
   </div>
+  </section>
 
   <?php if ($admin): ?>
-    <?= $client ? '' : $step(2, t('Expiry date')) ?>
+    <?= $sec(t('Duration')) ?>
     <?php $until = $typed('expire_date', $client['expire_date'] ?? Billing::addMonths(date('Y-m-d'), 1)); ?>
-    <?php if (!$client): /* a new client: pick a duration, as a seller does, and see the date it gives */ ?>
+    <?php if (!$client): ?>
     <div class="block"><div class="choices terms" role="group" aria-label="<?= t('Choose the duration') ?>"><?php foreach ([...Billing::DURATIONS, 0] as $m): $end = $m ? Billing::addMonths(date('Y-m-d'), $m) : ''; ?><label><input type="radio" name="term" value="<?= $m ?>" data-until="<?= $end ?>"<?= $until === $end ? ' checked' : '' ?>><span><?= e($m ? months_label($m) : t('Unlimited')) ?></span></label><?php endforeach ?></div></div>
     <?php endif ?>
     <div class="fields">
@@ -31,18 +32,22 @@ $step = fn(int $n, string $title) => '';
         <input id="expire_date" type="date" name="expire_date" min="<?= date('Y-m-d') ?>" value="<?= e($until) ?>"></div>
       <?php if ($client): ?><div class="chips dates"><?php foreach (Billing::DURATIONS as $m): ?><button type="button" class="btn small" data-add-months="<?= $m ?>">+<?= e(months_label($m)) ?></button><?php endforeach ?><button type="button" class="btn small" data-add-months="0"><?= t('Unlimited') ?></button></div><?php endif ?>
     </div>
+    </section>
     </div><div class="col">
-    <?= $client ? '' : $step(3, t('Choose the package')) ?>
+    <?= $sec(t('Packages')) ?>
     <div class="block"><?= group_boxes($bill, $options, $selected) ?></div>
+    </section>
   <?php elseif (!$client): ?>
-    <?= $step(2, t('Choose the package')) ?>
+    <?= $sec(t('Packages')) ?>
     <div class="block"><?= group_boxes($bill, $options, $selected, true) ?></div>
+    </section>
     </div><div class="col">
-    <?= $step(3, t('Choose the duration')) ?>
+    <?= $sec(t('Duration')) ?>
     <div class="block">
       <?php $action = 'add'; require __DIR__ . '/plans.php'; ?>
       <?php if ($trials !== null): ?><small><?= t('Trials left today:') ?> <?= $trials ?></small><?php endif ?>
     </div>
+    </section>
   <?php else: ?>
     <dl class="summary">
       <div><dt><?= t('Package') ?></dt><dd><?= tags(array_map($bill->name(...), $selected)) ?></dd></div>

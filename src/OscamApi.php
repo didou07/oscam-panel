@@ -11,7 +11,6 @@ final class ApiRejected extends RuntimeException
 {
 }
 
-/** Thin client for /oscamapi.json and /oscamapi.xml, limited to an allow-list of calls. */
 class OscamApi
 {
     private const CONTRACT = [
@@ -92,7 +91,6 @@ class OscamApi
                 'total_expired', 'total_readers', 'total_active_readers', 'total_connected_readers', 'total_cwok', 'total_cwnok']))];
     }
 
-    /** Check capabilities at runtime; no fixed OSCam release is required. */
     private function checkWritable(): void
     {
         $this->info ??= $this->info();
@@ -122,7 +120,6 @@ class OscamApi
         return $out;
     }
 
-    /** Create or update, then read back to confirm OSCam applied it. */
     public function saveUser(string $name, string $password, string $expiry, bool $disabled, string $groups, string $description = ''): void
     {
         V::clientUser($name);
@@ -139,12 +136,10 @@ class OscamApi
         }
     }
 
-    /** Disabling through the stats endpoint also drops the live session. */
     public function setDisabled(string $name, bool $disabled): void
     {
         $this->checkWritable();
         self::failOnError($this->xml(['part' => 'userstats', 'action' => $disabled ? 'disable' : 'enable', 'user' => $name]));
-        // userstats reports problems as page text, not as <error>, so confirm the result
         if (($this->listUsers()[$name] ?? null) !== $disabled) {
             throw new ApiRejected('OSCam did not ' . ($disabled ? 'disable' : 'enable') . ' the account');
         }
@@ -163,6 +158,7 @@ class OscamApi
     }
 
     /** @return array<string,bool> name => disabled */
+
     public function listUsers(): array
     {
         $out = [];
@@ -172,10 +168,7 @@ class OscamApi
         return $out;
     }
 
-    /**
-     * Online users and account counters.
-     * @return array{online: array<string,array>, stats: array<string,array>}
-     */
+    /** @return array{online: array<string,array>, stats: array<string,array>} */
     public function live(): array
     {
         $online = $stats = [];
@@ -202,7 +195,6 @@ class OscamApi
         return ['online' => $online, 'stats' => $stats];
     }
 
-    /** Drop all sessions: disable the account, then enable it again. */
     public function kick(string $name): void
     {
         $this->setDisabled($name, true);

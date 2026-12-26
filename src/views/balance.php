@@ -11,25 +11,36 @@
   <noscript><button class="btn"><?= t('Show') ?></button></noscript>
 </form>
 <?php if ($rows): ?><p class="totals"><span><?= t('Added:') ?> <b class="plus"><?= e(money((int) $sum['added'])) ?></b></span><span><?= t('Spent:') ?> <b class="minus"><?= e(money((int) $sum['spent'])) ?></b></span></p><?php endif ?>
+<?php if ($rows && $balance === null): ?><form method="post" action="/balance/clear" class="toolbar" data-confirm="<?= t('Clear the shown movements?') ?>"><?= csrf_field() ?><input type="hidden" name="owner" value="<?= $owner ?>"><input type="hidden" name="month" value="<?= e($month) ?>"><button class="btn small danger"><?= icon('trash') ?><?= t('Clear') ?></button></form><?php endif ?>
 <?php $days = []; foreach ($rows as $r) $days[substr($r['created_at'], 0, 10)][] = $r; ?>
 <?php if (!$rows): ?><p class="no-moves"><?= t('No movements yet.') ?></p><?php endif ?>
-<?php foreach ($days as $date => $list): ?>
-<h2><bdi dir="ltr"><?= e((string) $date) ?></bdi></h2>
-<ul><?php foreach ($list as $r): [$title, $more] = array_pad(explode(' — ', ledger_note($bill, $r['note']), 2), 2, ''); $amount = (int) $r['amount'];
-  // the package list ends these notes: show it as tags instead of text
-  $packs = [];
-  if (preg_match('/groups ([\d,]+)$/D', $r['note'], $m)) {
-      $packs = array_map(fn($g) => $bill->name((int) $g), explode(',', $m[1]));
-      $cut = strrpos($more, ' — ');
-      $more = $cut === false ? '' : substr($more, 0, $cut);
-  } ?>
-  <li class="<?= $amount >= 0 ? 'ok' : 'err' ?>"><?= icon('coins') ?>
-    <div class="what"><b><?= e($title) ?></b><?php if ($balance === null): ?> <bdi class="who"><?= e($r['username']) ?></bdi><?php endif ?>
-      <?php if ($more !== ''): ?><small><?= e($more) ?></small><?php endif ?>
-      <?php if ($packs): ?><small><?= tags($packs) ?></small><?php endif ?>
-      <small><bdi dir="ltr"><?= e(substr($r['created_at'], 11, 5)) ?></bdi><?php if ($balance === null && $r['actor'] !== $r['username']): ?> — <?= t('By') ?> <bdi><?= e($r['actor']) ?></bdi><?php endif ?></small></div>
-    <div class="when"><b class="amount"><bdi dir="ltr"><?= ($amount > 0 ? '+' : '') . number_format($amount) ?></bdi> <?= e(currency()) ?></b>
-      <small><?= t('Balance after') ?>: <bdi><?= e(money((int) $r['balance'])) ?></bdi></small></div>
-  </li><?php endforeach ?></ul>
-<?php endforeach ?></div>
+<?php // split a note into operation, client, duration and packages
+$parse = function (array $r) use ($bill): array {
+  if (!preg_match('/^(New|Renew) (.+): (\d+) month\(s\)(?:, groups ([\d,]+))?$/D', $r['note'], $m)) {
+      return [ledger_note($bill, $r['note']), '', '', []];
+  }
+  $months = (int) $m[3];
+  $title = t($m[1] === 'New' ? 'New client' : ($months === 0 ? 'Upgrade' : 'Renewal'));
+  $packs = isset($m[4]) ? array_map(fn($g) => $bill->name((int) $g), explode(',', $m[4])) : [];
+  return [$title, $m[2], $months ? months_label($months) : '', $packs];
+}; ?>
+<?php if ($rows): $heads = ['time' => t('Time'), 'op' => t('Operation'), 'client' => t('Client'), 'term' => t('Duration'), 'packs' => t('Packages')]
+  + ($balance === null ? ['seller' => t('Seller')] : []) + ['sum' => t('Amount'), 'after' => t('Balance after')]; ?>
+<table class="moves">
+  <thead><tr><?php foreach ($heads as $head): ?><th><?= $head ?></th><?php endforeach ?></tr></thead>
+  <tbody><?php foreach ($days as $date => $list): ?>
+  <tr class="day"><th colspan="<?= count($heads) ?>"><bdi dir="ltr"><?= e((string) $date) ?></bdi></th></tr>
+  <?php foreach ($list as $r): [$title, $client, $term, $packs] = $parse($r); $amount = (int) $r['amount']; ?>
+  <tr class="move <?= $amount >= 0 ? 'ok' : 'err' ?><?= $client === '' ? ' plain' : '' ?>">
+    <td class="m-time" data-label="<?= $heads['time'] ?>"><bdi dir="ltr"><?= e(substr($r['created_at'], 11, 5)) ?></bdi></td>
+    <td class="m-op"><b><?= e($title) ?></b></td>
+    <td class="m-client<?= $client === '' ? ' none' : '' ?>"><?= $client === '' ? '—' : '<bdi>' . e($client) . '</bdi>' ?></td>
+    <td class="m-term<?= $term === '' ? ' none' : '' ?>" data-label="<?= $heads['term'] ?>"><?= $term === '' ? '—' : e($term) ?></td>
+    <td class="m-packs<?= $packs ? '' : ' none' ?>"><?= $packs ? tags($packs) : '—' ?></td>
+    <?php if ($balance === null): ?><td class="m-seller" data-label="<?= $heads['seller'] ?>"><bdi><?= e($r['username']) ?></bdi><?php if ($r['actor'] !== $r['username']): ?><small><?= t('By') ?> <bdi><?= e($r['actor']) ?></bdi></small><?php endif ?></td><?php endif ?>
+    <td class="m-sum" data-label="<?= $heads['sum'] ?>"><b><bdi dir="ltr"><?= ($amount > 0 ? '+' : '') . number_format($amount) ?></bdi> <?= e(currency()) ?></b></td>
+    <td class="m-after" data-label="<?= $heads['after'] ?>"><bdi><?= e(money((int) $r['balance'])) ?></bdi></td>
+  </tr><?php endforeach ?>
+  <?php endforeach ?></tbody>
+</table><?php endif ?></div>
 <?php if ($balance !== null): ?></div><?php endif ?>

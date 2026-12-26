@@ -77,7 +77,7 @@ function do_login(Panel $p): void
     if ($guard->blocked($key)) {
         throw new UserError(t('Blocked after too many wrong attempts. Try again later.'));
     }
-    // verify even for unknown names, so timing does not reveal which accounts exist
+    // constant timing for unknown users
     static $dummy = null;
     $good = password_verify(post('password'), $u['pw_hash'] ?? ($dummy ??= Security::hash('x')));
     $step = 0;
@@ -106,7 +106,6 @@ function do_login(Panel $p): void
     go('/');
 }
 
-/** Send the change to OSCam now; whatever fails stays queued for the scheduled task. */
 function saved(Panel $p, string $text, array $user, int $charged = 0): void
 {
     $text = t($text);
@@ -129,7 +128,6 @@ function client_routes(): array
             $charged = $p->addClient($u, $_POST, client_ip());
             unset($_SESSION['old']);
             saved($p, 'Client added.', $u, $charged);
-            // the new client is the last one, so open the last page of the list
             $count = (int) $p->db->value("SELECT COUNT(*) FROM clients WHERE sync_op<>'delete' AND (? OR reseller_id=?)",
                 [(int) ($u['role'] === 'admin'), $u['id']]);
             go($count > 50 ? '/?page=' . (int) ceil($count / 50) : '/');
@@ -144,16 +142,15 @@ function client_routes(): array
         ['GET', '/clients/(\d+)/package', 'add', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/package";
             $c = $p->client($u, (int) $id);
-            $bill = new Billing($p);
-            $groups = V::groups($c['groups']);
+            $bill = new Billing($p, $u);
+            $current = V::groups($c['groups']);
+            $groups = [];
             $options = [];
-            // only a paid-up client of a seller, with packages that seller may sell
-            if ($u['role'] !== 'admin' && $c['expire_date'] !== '' && Billing::daysLeft($c['expire_date']) > 0
-                && !array_diff($groups, seller_groups($p, $u))) {
-                $options = array_values(array_filter(seller_groups($p, $u),
-                    fn(int $g) => !in_array($g, $groups, true) && $bill->sellable($g, $bill->monthsFor($u), seller_groups($p, $u))));
+            if ($u['role'] !== 'admin' && $c['expire_date'] !== '' && Billing::daysLeft($c['expire_date']) > 0) {
+                [$groups] = $p->splitGroups($bill, $u, $current);
+                [$options] = $p->splitGroups($bill, $u, array_values(array_diff(seller_groups($p, $u), $current)));
             }
-            view('package', ['client' => $c, 'bill' => $bill, 'groups' => $groups, 'options' => $options,
+            view('package', ['client' => $c, 'bill' => $bill, 'current' => $current, 'groups' => $groups, 'options' => $options,
                 'months' => $bill->monthsFor($u), 'balance' => (int) $u['balance']]);
         }],
         ['POST', '/clients/(\d+)/package', 'add', function (Panel $p, array $u, string $id): void {
@@ -169,21 +166,22 @@ function client_routes(): array
         ['GET', '/clients/(\d+)/renew', 'add', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/renew";
             $c = $p->client($u, (int) $id);
-            $bill = new Billing($p);
+            $bill = new Billing($p, $u);
             $admin = $u['role'] === 'admin';
-            $groups = V::groups($c['groups']);
+            $current = V::groups($c['groups']);
+            $groups = $current;
+            $dropped = [];
             $options = range(1, 64);
             if (!$admin) {
-                $prices = $bill->prices();
-                $months = $bill->monthsFor($u);
-                $options = array_filter(seller_groups($p, $u), fn(int $g) => $bill->sellable($g, $months, seller_groups($p, $u)));
-                $options = array_values(array_unique(array_merge($options, $groups)));
-                sort($options);
+                [$groups, $dropped] = $p->splitGroups($bill, $u, $current);
+                [$options] = $p->splitGroups($bill, $u, seller_groups($p, $u));
             }
-            view('renew', ['client' => $c, 'bill' => $bill, 'groups' => $groups, 'options' => $options,
-                'balance' => $admin ? null : (int) $u['balance'],
-                'blocked' => !$admin && array_diff($groups, seller_groups($p, $u)) !== [],
-                'plans' => plan_options($bill, $bill->monthsFor($u), $groups, $c['expire_date'], $admin ? null : (int) $u['balance'])]);
+            $loose = $admin ? [] : $bill->loose($groups);
+            $picked = array_values(array_diff($groups, $loose));
+            view('renew', ['client' => $c, 'bill' => $bill, 'current' => $current, 'groups' => $groups, 'dropped' => $dropped,
+                'ticked' => $picked, 'loose' => $loose,
+                'options' => $options, 'balance' => $admin ? null : (int) $u['balance'],
+                'plans' => plan_options($bill, $bill->monthsFor($u), $picked, $c['expire_date'], $admin ? null : (int) $u['balance'])]);
         }],
         ['POST', '/clients/(\d+)/renew', 'add', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/renew";
@@ -200,8 +198,8 @@ function client_routes(): array
             $args = [$owner, $owner, $month, $month];
             $months = array_column($p->db->all('SELECT DISTINCT substr(created_at,1,7) AS m FROM ledger WHERE CAST(? AS INTEGER)=0 OR user_id=? ORDER BY m DESC', [$owner, $owner]), 'm');
             view('balance', ['months' => $months, 'balance' => $admin ? null : (int) $u['balance'], 'month' => $month, 'owner' => $admin ? $owner : 0,
-                'bill' => new Billing($p), 'options' => $admin ? [] : seller_groups($p, $u),
-                'durations' => $admin ? [] : (new Billing($p))->monthsFor($u),
+                'bill' => new Billing($p, $u), 'options' => $admin ? [] : seller_groups($p, $u),
+                'durations' => $admin ? [] : (new Billing($p, $u))->monthsFor($u),
                 'sellers' => $admin ? $p->db->all("SELECT id, username FROM users WHERE role='reseller' ORDER BY id") : [],
                 'sum' => $p->db->one("SELECT COALESCE(SUM(MAX(amount,0)),0) AS added, COALESCE(SUM(MAX(-amount,0)),0) AS spent FROM ledger $where", $args),
                 'rows' => $p->db->all("SELECT * FROM ledger $where ORDER BY id DESC LIMIT 300", $args)]);
@@ -217,7 +215,7 @@ function client_routes(): array
                 return;
             }
             $ids = is_array($_POST['ids'] ?? null) ? array_unique(array_map('intval', $_POST['ids'])) : [];
-            // all or nothing: client() refuses a client that belongs to another seller
+            // all or nothing
             $done = $p->db->tx(function () use ($p, $u, $ids, $action): int {
                 $done = 0;
                 foreach ($ids as $id) {
@@ -323,7 +321,6 @@ function client_listing(Panel $p, array $u): array
     $total = (int) $p->db->value("SELECT COUNT(*) FROM clients c WHERE $where", $args);
     $pages = max(1, (int) ceil($total / 50));
     $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
-    // by default in the order of adding, so a new client is always at the bottom
     $d = $dir === 'desc' ? ' DESC' : '';
     $order = match ($sort) {
         'name' => "c.username COLLATE NOCASE$d",
@@ -340,7 +337,7 @@ function client_listing(Panel $p, array $u): array
         FROM clients c JOIN users r ON r.id=c.reseller_id WHERE $where
         ORDER BY $order";
     if ($online !== null && in_array($sort, $liveSorts, true)) {
-        // these values come from OSCam, not the database: sort every match, then cut the page
+        // OSCam values: sort before paging
         $rows = $p->db->all($select, [$today, ...$args]);
         $value = function (array $c) use ($sort, $online, $stats): int|string|null {
             $name = $c['username'];
@@ -356,7 +353,6 @@ function client_listing(Panel $p, array $u): array
         usort($rows, function (array $x, array $y) use ($value, $dir): int {
             $a = $value($x);
             $b = $value($y);
-            // clients without a value stay at the bottom in both directions
             if ($a === null || $b === null) {
                 return ($a === null) <=> ($b === null);
             }
@@ -371,10 +367,9 @@ function client_listing(Panel $p, array $u): array
     return compact('packages', 'owner', 'shown', 'counts', 'all', 'online', 'q', 'filter', 'sort', 'dir', 'stats', 'page', 'pages', 'admin', 'total');
 }
 
-/** Accounts that own clients, plus every seller: the choices of the seller filter. */
 function owners(Panel $p): array
 {
-    return $p->db->all("SELECT r.id, r.username, COUNT(c.id) AS total FROM users r
+    return $p->db->all("SELECT r.id, r.username, r.role, COUNT(c.id) AS total FROM users r
         LEFT JOIN clients c ON c.reseller_id=r.id AND c.sync_op<>'delete'
         GROUP BY r.id HAVING r.role='reseller' OR COUNT(c.id)>0 ORDER BY r.id");
 }
@@ -382,7 +377,7 @@ function owners(Panel $p): array
 /** Packages an account may sell. */
 function seller_groups(Panel $p, array $u): array
 {
-    return V::groups($u['groups']) ?: V::groups($p->cfg['default_group']);
+    return V::groups($u['groups']);
 }
 
 function page_clients(Panel $p, array $u): void
@@ -395,7 +390,7 @@ function client_form(Panel $p, array $u, ?array $c): void
 {
     $_SESSION['back'] = $c ? "/clients/{$c['id']}/edit" : '/clients/new';
     $admin = $u['role'] === 'admin';
-    $bill = new Billing($p);
+    $bill = new Billing($p, $u);
     $old = $c ? [] : ($_SESSION['old'] ?? []);
     unset($_SESSION['old']);
     $data = ['client' => $c, 'bill' => $bill, 'admin' => $admin, 'old' => $old,
@@ -404,18 +399,17 @@ function client_form(Panel $p, array $u, ?array $c): void
     $typed = array_map('intval', array_filter((array) ($old['groups'] ?? []), 'is_string'));
     if ($admin) {
         $data['options'] = range(1, 64);
-        $data['selected'] = $typed ?: V::groups($c['groups'] ?? $p->cfg['default_group']);
+        $data['selected'] = $typed ?: V::groups($c['groups'] ?? '');
     } elseif (!$c) {
         $prices = $bill->prices();
         $months = $bill->monthsFor($u);
         $options = array_values(array_filter(seller_groups($p, $u), fn(int $g) => $bill->sellable($g, $months, seller_groups($p, $u))));
-        $first = array_slice($options, 0, 1);
-        if ($bill->bundlesOnly()) {
-            // start on a whole bundle, since a single package cannot be bought
-            $packs = array_filter($bill->bundles(), fn(array $b) => !array_diff($b['groups'], $options));
-            $first = $packs ? reset($packs)['groups'] : [];
-        }
-        $selected = array_values(array_intersect($typed, $options)) ?: $first;
+        // the first package sold on its own, else the first bundle
+        $single = array_values(array_filter($options, fn(int $g) => !$bill->loose([$g])));
+        $packs = array_filter($bill->bundles(), fn(array $b) => !array_diff($b['groups'], $options));
+        $first = $single ? [$single[0]] : ($packs ? reset($packs)['groups'] : []);
+        $kept = array_values(array_intersect($typed, $options));
+        $selected = array_values(array_diff($kept, $bill->loose($kept))) ?: $first;
         $trials = $u['trial_limit'] > 0 ? $p->trialsLeft($u) : null;
         $count = (int) $p->db->value("SELECT COUNT(*) FROM clients WHERE reseller_id=? AND sync_op<>'delete'", [$u['id']]);
         $data = ['options' => $options, 'selected' => $selected, 'trials' => $trials,
@@ -447,14 +441,18 @@ function admin_routes(): array
             $id = $p->createUser(post('username'), post('password'), 'reseller');
             $p->db->run("UPDATE users SET perms='add,edit' WHERE id=?", [$id]);
             $p->audit($u['username'], 'reseller_add', post('username'), '', client_ip());
-            flash(t('Reseller added. Set permissions and limits below.'));
+            flash(t('Reseller added'));
             go("/resellers/$id");
         }],
         ['GET', '/resellers/(\d+)', 'admin', function (Panel $p, array $u, string $id) use ($reseller): void {
             $_SESSION['back'] = "/resellers/$id";
             $r = $reseller($p, $id);
-            $bill = new Billing($p);
-            view('reseller_form', ['r' => $r, 'bill' => $bill, 'durations' => $bill->months(),
+            $bill = new Billing($p, $r);
+            $held = [];
+            foreach ($p->db->all("SELECT DISTINCT groups FROM clients WHERE reseller_id=? AND sync_op<>'delete'", [$r['id']]) as $c) {
+                $held = array_merge($held, V::groups($c['groups']));
+            }
+            view('reseller_form', ['held' => array_unique($held), 'r' => $r, 'bill' => $bill, 'all' => (new Billing($p))->bundles(), 'durations' => $bill->months(),
                 'priced' => array_filter(seller_groups($p, $r), fn(int $g) => $bill->sellable($g, $bill->months(), seller_groups($p, $r)))]);
         }],
         ['POST', '/resellers/(\d+)', 'admin', function (Panel $p, array $u, string $id) use ($reseller): void {
@@ -478,7 +476,6 @@ function admin_routes(): array
             $_SESSION['back'] = "/resellers/$id";
             $r = $reseller($p, $id);
             $amount = V::int(ltrim(post('amount'), '+'), -100000000, 100000000, 'Amount');
-            // the two buttons say what to do with a plain positive number
             if (post('op') === 'deduct') {
                 $amount = -abs($amount);
             }
@@ -509,13 +506,24 @@ function admin_routes(): array
             }
             $p->audit($u['username'], 'prices', '', '', client_ip());
             flash(t($done));
-            go(empty($_POST['step']) ? '/prices' : '/prices?new=1');
+            $new = 0;
+            if (!empty($_POST['step'])) {
+                // empty box: first free group
+                $used = array_keys(array_filter($bill->names()) + $bill->prices());
+                $typed = trim(post('new_group'));
+                $new = $typed === '' ? (int) current(array_diff(range(1, 64), $used)) : (int) $typed;
+                if ($new < 1 || $new > 64 || in_array($new, $used, true)) {
+                    flash(t(in_array($new, $used, true) ? 'This group already has a package' : 'Choose a group number from 1 to 64'), 'err');
+                    $new = 0;
+                }
+            }
+            go($new ? "/prices?new=$new" : '/prices');
         }],
         ['POST', '/resellers/(\d+)/delete', 'admin', function (Panel $p, array $u, string $id) use ($reseller): void {
             $r = $reseller($p, $id);
             $p->db->tx(function () use ($p, $u, $r): void {
-                // clients are never lost with their reseller: they move to the admin
                 $p->db->run('UPDATE clients SET reseller_id=? WHERE reseller_id=?', [$u['id'], $r['id']]);
+                $p->db->run('DELETE FROM settings WHERE key=?', ["seller_offers_{$r['id']}"]);
                 $p->db->run('DELETE FROM users WHERE id=?', [$r['id']]);
             });
             $p->audit($u['username'], 'reseller_delete', $r['username'], '', client_ip());
@@ -606,17 +614,39 @@ function admin_routes(): array
         }],
 
         ['GET', '/audit', 'admin', function (Panel $p): void {
-            $q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-            $types = [
-                'clients' => "action LIKE 'client%'", 'sellers' => "action LIKE 'reseller%'",
-                'money' => "action IN ('balance','prices')",
-                'signin' => "action IN ('login','logout','login_failed','ip_blocked','ip_unblocked','2fa_on','2fa_off')",
-                'system' => "action IN ('settings','server_save','server_delete','duckdns','certificate','account_edit','update')",
-            ];
-            $type = is_string($_GET['type'] ?? null) && isset($types[$_GET['type']]) ? $_GET['type'] : '';
-            $like = '%' . $q . '%';
-            view('audit', ['q' => $q, 'type' => $type, 'rows' => $p->db->all('SELECT * FROM audit WHERE (actor LIKE ? OR target LIKE ? OR action LIKE ?)'
-                . ($type ? ' AND ' . $types[$type] : '') . ' ORDER BY id DESC LIMIT 200', [$like, $like, $like])]);
+            [$q, $type, $where, $args] = audit_filter($_GET);
+            view('audit', ['q' => $q, 'type' => $type, 'rows' => $p->db->all("SELECT * FROM audit $where ORDER BY id DESC LIMIT 200", $args)]);
+        }],
+        ['POST', '/audit/clear', 'admin', function (Panel $p, array $u): void {
+            [$q, $type, $where, $args] = audit_filter($_POST);
+            if ($p->db->purge('audit', $where, $args)) {
+                $p->audit($u['username'], 'log_clear', '', '', client_ip());
+                flash(t('Log cleared'));
+            }
+            go('/audit?' . http_build_query(['type' => $type, 'q' => $q]));
+        }],
+        ['POST', '/balance/clear', 'admin', function (Panel $p, array $u): void {
+            $owner = (int) post('owner');
+            $month = preg_match('/^\d{4}-\d{2}$/D', post('month')) ? post('month') : '';
+            if ($p->db->purge('ledger', "WHERE (CAST(? AS INTEGER)=0 OR user_id=?) AND (?='' OR substr(created_at,1,7)=?)", [$owner, $owner, $month, $month])) {
+                $p->audit($u['username'], 'ledger_clear', '', $month, client_ip());
+                flash(t('Movements cleared'));
+            }
+            go('/balance?' . http_build_query(['owner' => $owner ?: '', 'month' => $month]));
         }],
     ];
+}
+
+function audit_filter(array $in): array
+{
+    $q = is_string($in['q'] ?? null) ? trim($in['q']) : '';
+    $types = [
+        'clients' => "action LIKE 'client%'", 'sellers' => "action LIKE 'reseller%'",
+        'money' => "action IN ('balance','prices','ledger_clear')",
+        'signin' => "action IN ('login','logout','login_failed','ip_blocked','ip_unblocked','2fa_on','2fa_off')",
+        'system' => "action IN ('settings','server_save','server_delete','duckdns','certificate','account_edit','update','log_clear')",
+    ];
+    $type = is_string($in['type'] ?? null) && isset($types[$in['type']]) ? $in['type'] : '';
+    $like = '%' . $q . '%';
+    return [$q, $type, 'WHERE (actor LIKE ? OR target LIKE ? OR action LIKE ?)' . ($type ? ' AND ' . $types[$type] : ''), [$like, $like, $like]];
 }

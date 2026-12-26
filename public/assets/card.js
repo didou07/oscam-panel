@@ -22,7 +22,7 @@
   function cline(server, password) {
     return "C: " + server.host + " " + server.port + " " + data.user + " " + password;
   }
-  // card design taken from the OSCam web interface (webif/include/jscript.js, GPL)
+  // card design from OSCam webif (GPL)
   var CARD_SANS = 'system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif';
   var CARD_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace';
 
@@ -328,7 +328,7 @@
     var cv = document.createElement("canvas");
     cv.width = W;
     cv.height = H;
-    cv.getContext("2d").direction = "ltr"; // the card text is Latin even on an Arabic page
+    cv.getContext("2d").direction = "ltr"; // card text is Latin
     var c = cv.getContext("2d"),
       g,
       i,
@@ -545,7 +545,6 @@
       if (oldUrl) URL.revokeObjectURL(oldUrl);
       oldUrl = URL.createObjectURL(blob);
       var name = (data.user || "client").replace(/[^\w.-]+/g, "_") + "-subscription.png";
-      // phones can hand the picture straight to a chat app
       try {
         file = new File([blob], name, { type: "image/png" });
         share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));

@@ -1,5 +1,4 @@
 <?php
-/* action => [icon, tone, title]; sign-ins stay quiet so real changes stand out */
 $events = [
     'client_add' => ['plus', 'ok', 'Client added'], 'client_edit' => ['edit', '', 'Client edited'],
     'client_rename' => ['edit', '', 'Client renamed'], 'client_renew' => ['refresh', 'ok', 'Client renewed'],
@@ -8,6 +7,7 @@ $events = [
     'client_card' => ['card', '', 'Card opened'], 'account_edit' => ['user', '', 'Account changed'],
     'reseller_add' => ['plus', 'ok', 'Seller added'], 'reseller_edit' => ['edit', '', 'Seller edited'],
     'reseller_delete' => ['trash', 'err', 'Seller deleted'], 'balance' => ['coins', 'ok', 'Balance changed'],
+    'log_clear' => ['trash', 'err', 'Log cleared'], 'ledger_clear' => ['trash', 'err', 'Movements cleared'],
     'prices' => ['coins', '', 'Prices changed'], 'settings' => ['sliders', '', 'Settings saved'],
     'server_save' => ['server', '', 'Server saved'], 'server_delete' => ['trash', 'err', 'Server deleted'],
     'duckdns' => ['globe', '', 'Domain updated'], 'certificate' => ['shield', '', 'Certificate requested'], 'update' => ['refresh', '', 'Version change'],
@@ -33,13 +33,22 @@ foreach ($rows as $r) $days[local_time($r['created_at'], 'Y-m-d')][] = $r;
 <nav class="log-tabs"><?php foreach (['' => 'All', 'clients' => 'Clients', 'sellers' => 'Sellers', 'money' => 'Money', 'signin' => 'Sign-ins', 'system' => 'System'] as $k => $label): ?>
   <a class="btn<?= $type === $k ? ' on' : '' ?>" href="/audit?<?= e(http_build_query(['type' => $k, 'q' => $q])) ?>"><span><?= t($label) ?></span></a><?php endforeach ?></nav>
 <form method="get" action="/audit" class="search"><input type="hidden" name="type" value="<?= e($type) ?>"><input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= t('Search') ?>" aria-label="<?= t('Search') ?>"></form>
-<div id="results"><?php if (!$rows): echo empty_state('list', t('Nothing in the log.')); else: foreach ($days as $date => $list): $date = (string) $date; ?>
+<div id="results"><?php if (!$rows): echo empty_state('list', t('Nothing in the log.')); else: ?>
+  <form method="post" action="/audit/clear" class="toolbar" data-confirm="<?= t('Clear the shown log?') ?>"><?= csrf_field() ?><input type="hidden" name="type" value="<?= e($type) ?>"><input type="hidden" name="q" value="<?= e($q) ?>"><button class="btn small danger"><?= icon('trash') ?><?= t('Clear') ?></button></form>
   <section class="panel feed">
-    <h2><?= $date === $today ? (lang() === 'ar' ? 'اليوم' : 'Today') : ($date === $yesterday ? t('Yesterday') : '<bdi dir="ltr">' . e($date) . '</bdi>') ?></h2>
-    <ul><?php foreach ($list as $r): [$ic, $tone, $title] = $events[$r['action']] ?? ['activity', '', ucfirst(str_replace('_', ' ', $r['action']))]; $extra = $detail($r); ?>
-      <li class="<?= $tone ?>"><?= icon($ic) ?>
-        <div class="what"><b><?= e(t($title)) ?></b><?php if ($r['target'] !== ''): ?> <bdi class="who"><?= e($r['target']) ?></bdi><?php endif ?>
-          <small><?= t('By') ?> <bdi><?= e($r['actor']) ?></bdi><?php if ($extra !== ''): ?> — <bdi><?= e($extra) ?></bdi><?php endif ?></small></div>
-        <div class="when"><time><?= e(local_time($r['created_at'], 'H:i')) ?></time><small dir="ltr"><?= e($r['ip']) ?></small></div>
-      </li><?php endforeach ?></ul>
-  </section><?php endforeach; endif ?></div>
+  <table class="moves events">
+    <thead><tr><th><?= t('Time') ?></th><th><?= t('Operation') ?></th><th><?= t('Target account') ?></th><th><?= t('Details') ?></th><th><?= t('Done by') ?></th><th>IP</th></tr></thead>
+    <tbody><?php foreach ($days as $date => $list): $date = (string) $date; ?>
+    <tr class="day"><th colspan="6"><?= $date === $today ? (lang() === 'ar' ? 'اليوم' : 'Today') : ($date === $yesterday ? t('Yesterday') : '<bdi dir="ltr">' . e($date) . '</bdi>') ?></th></tr>
+    <?php foreach ($list as $r): [, $tone, $title] = $events[$r['action']] ?? ['activity', '', ucfirst(str_replace('_', ' ', $r['action']))]; $extra = $detail($r); $target = (string) $r['target']; ?>
+    <tr class="move <?= $tone ?><?= $target === '' ? ' plain' : '' ?>">
+      <td class="m-time" data-label="<?= t('Time') ?>"><time><?= e(local_time($r['created_at'], 'H:i')) ?></time></td>
+      <td class="m-op"><b><?= e(t($title)) ?></b></td>
+      <td class="m-client<?= $target === '' ? ' none' : '' ?>"><?= $target === '' ? '—' : '<bdi>' . e($target) . '</bdi>' ?></td>
+      <td class="m-packs<?= $extra === '' ? ' none' : '' ?>"><?= $extra === '' ? '—' : '<bdi>' . e($extra) . '</bdi>' ?></td>
+      <td class="m-seller" data-label="<?= t('Done by') ?>"><span dir="ltr"><bdi><?= e($r['actor']) ?></bdi><?= admin_star((bool) $r['by_admin']) ?></span></td>
+      <td class="m-after" data-label="IP"><bdi dir="ltr"><?= e($r['ip']) ?></bdi></td>
+    </tr><?php endforeach ?>
+    <?php endforeach ?></tbody>
+  </table>
+  </section><?php endif ?></div>

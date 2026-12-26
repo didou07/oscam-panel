@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install or upgrade OSCam Panel on Ubuntu 22.04+.
 # Usage: sudo ./install.sh [port]
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo ./install.sh" >&2; exit 1; }
@@ -41,7 +40,6 @@ chmod 755 "$DEST/deploy/panel-root"
 install -d -o root -g root -m 755 /var/lib/oscam-panel
 install -d -o www-data -g www-data -m 700 /var/lib/oscam-panel/requests
 
-# set once from the REPO file; updates never change it
 if [ ! -s /var/lib/oscam-panel/repo ] && [ -s "$SRC/REPO" ]; then
     head -n1 "$SRC/REPO" | tr -d '\r' > /var/lib/oscam-panel/repo; chmod 644 /var/lib/oscam-panel/repo
 fi

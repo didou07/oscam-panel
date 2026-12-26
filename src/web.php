@@ -13,7 +13,6 @@ function icon(string $name): string
     return '<svg class="ic ic-' . $name . '" aria-hidden="true"><use href="#i-' . $name . '"/></svg>';
 }
 
-/** Puts an icon before known headings, labels, columns and plain buttons, on every page. */
 function decorate(string $html): string
 {
     static $groups = [
@@ -47,10 +46,14 @@ function decorate(string $html): string
         fn(array $m) => $m[1] . '<i class="lb">' . icon($map[$m[2]]) . $m[2] . '</i>', $html) ?? $html;
 }
 
-/** Add the file time to the URL so browsers reload changed files. */
 function asset(string $file): string
 {
     return "/assets/$file?v=" . filemtime(dirname(__DIR__) . "/public/assets/$file");
+}
+
+function admin_star(bool $admin): string
+{
+    return $admin ? '<span class="star" role="img" title="' . e(t('Admin')) . '" aria-label="' . e(t('Admin')) . '">★</span>' : '';
 }
 
 function csrf_field(): string
@@ -58,7 +61,6 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . e($_SESSION['csrf']) . '">';
 }
 
-/** A list with nothing in it: an icon, one line, and the next step if there is one. */
 function empty_state(string $icon, string $text, string $action = ''): string
 {
     return '<div class="panel empty">' . icon($icon) . '<p>' . e($text) . '</p>' . $action . '</div>';
@@ -73,13 +75,11 @@ function action_button(string $url, string $icon, string $label, string $class =
             : '<button class="btn small ' . $class . '">' . icon($icon) . e($label)) . '</button></form>';
 }
 
-/** Package names as small tags, one each. An <i>, because choice boxes style every span. */
 function tags(array $names): string
 {
     return '<i class="tags">' . implode('', array_map(fn($n) => '<bdi>' . e($n) . '</bdi>', $names)) . '</i>';
 }
 
-/** Package checkboxes for the defined and selected packages. */
 function group_boxes(Billing $bill, array $options, array $selected, bool $price = false, array $owned = [], bool $packsOnly = false): string
 {
     $prices = $price ? $bill->prices() : [];
@@ -87,20 +87,17 @@ function group_boxes(Billing $bill, array $options, array $selected, bool $price
         $row = $price && $bill->bundlesOnly() ? [] : ($prices[$g] ?? []);
         ksort($row);
         $from = $row ? '<small>' . e(money(reset($row)) . ' / ' . months_label(key($row))) . '</small>' : '';
-        // bundles-only: members stay ticked behind their bundle row
-        $packed = $bill->bundlesOnly() && array_filter($bill->bundles(), fn(array $b) => in_array($g, $b['groups'], true));
-        $hide = $price && !$row && ($packed || !in_array($g, $selected, true)) ? ' hidden' : '';
-        return '<label' . $hide . '><input type="checkbox" name="groups[]" value="' . $g . '"' . (in_array($g, $selected, true) ? ' checked' : '') . '>'
+        $only = $price && !$row ? ' data-packonly' : '';
+        $hide = $only ? ' hidden' : '';
+        return '<label' . $hide . '><input type="checkbox" name="groups[]" value="' . $g . '"' . (in_array($g, $selected, true) ? ' checked' : '') . $only . '>'
             . '<span><b>' . e($bill->name($g)) . '</b>' . $from . '</span></label>';
     };
     $used = array_filter($bill->names()) + $bill->prices();
     $main = array_filter($options, fn(int $g) => isset($used[$g]) || in_array($g, $selected, true)) ?: array_slice($options, 0, 1);
-    // hidden boxes for bundle members that are not listed
     $members = array_merge([], ...array_column($bill->bundles(), 'groups'));
     $unlisted = array_intersect(array_diff($options, $main), $members);
     $packs = '';
     foreach ($bill->bundles() as $b) {
-        // a bundle may include packages the client already has
         if (!array_diff($b['groups'], $options, $owned) && array_diff($b['groups'], $owned)) {
             ksort($b['price']);
             $from = $price ? '<small>' . e(money(reset($b['price'])) . ' / ' . months_label(key($b['price']))) . '</small>' : '';
@@ -110,11 +107,9 @@ function group_boxes(Billing $bill, array $options, array $selected, bool $price
     }
     $singles = '<div class="choices picks">' . implode('', array_map($box, $main)) . '</div>'
         . ($unlisted ? '<div hidden>' . implode('', array_map($box, $unlisted)) . '</div>' : '');
-    // $packsOnly keeps the single boxes hidden for bundle ticking
     return ($packs ? '<div class="choices picks packs">' . $packs . '</div>' : '') . ($packsOnly && $packs ? "<div hidden>$singles</div>" : $singles);
 }
 
-/** Durations with price and expiry. Null $balance is the admin; $trials adds a free day. */
 function plan_options(Billing $bill, array $months, array $groups, string $from, ?int $balance, ?int $trials = null, ?int $wanted = null): array
 {
     $from = max(date('Y-m-d'), $from);
@@ -127,7 +122,6 @@ function plan_options(Billing $bill, array $months, array $groups, string $from,
     if ($trials !== null) {
         $out[] = ['months' => 0, 'label' => t('One-day trial'), 'cost' => 0, 'until' => date('Y-m-d', strtotime('+1 day')), 'off' => $trials < 1];
     }
-    // the duration asked for, else the first one the balance covers, else the first one sold
     $sold = array_filter($out, fn(array $o) => !$o['off']);
     $asked = array_filter($sold, fn(array $o) => $o['months'] === $wanted);
     $fits = array_filter($sold, fn(array $o) => $balance === null || $o['cost'] <= $balance);
@@ -138,13 +132,11 @@ function plan_options(Billing $bill, array $months, array $groups, string $from,
     return $out;
 }
 
-/** A username stays left-to-right inside an Arabic sentence. */
 function bidi_user(string $name): string
 {
     return "\u{2066}$name\u{2069}";
 }
 
-/** Ledger notes are stored in English; show them in the visitor's language. */
 function ledger_note(Billing $bill, string $note): string
 {
     if (preg_match('/^New (.+): (\d+) month\(s\), groups ([\d,]+)$/D', $note, $m)) {
@@ -164,13 +156,11 @@ function ledger_note(Billing $bill, string $note): string
     return t($note);
 }
 
-/** What was typed, so a refused form does not come back empty. */
 function keep_input(): void
 {
     $_SESSION['old'] = array_intersect_key($_POST, array_flip(['username', 'password', 'groups', 'months', 'expire_date', 'wilaya']));
 }
 
-/** The database keeps UTC; pages show the configured time zone. */
 function local_time(string $utc, string $format = 'Y-m-d H:i'): string
 {
     return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format($format);
@@ -186,9 +176,8 @@ function view(string $template, array $vars = [], int $status = 200): void
     $body = ob_get_clean();
     $flash = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
-    // the admin is told about a newer release on every page
     $newer = ($user['role'] ?? '') === 'admin' && empty($_SESSION['weak'])
-        ? (new System())->updater(dirname(panel_boot()->db->path) . '/releases.json')->newer(PANEL_VERSION) : null;
+        ? (new System())->updater(dirname($GLOBALS['panel']->db->path) . '/releases.json')->newer(PANEL_VERSION) : null;
     require dirname(__DIR__) . '/src/views/layout.php';
 }
 
@@ -203,7 +192,6 @@ function go(string $url): never
     exit;
 }
 
-/** A form field from the request, always a string. */
 function post(string $key): string
 {
     return is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
@@ -224,17 +212,16 @@ function web_run(): void
     $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     try {
-        $panel = panel_boot();
+        $panel = $GLOBALS['panel'] = panel_boot();
         $keep = 30 * 86400;
         $dir = dirname($panel->db->path) . '/sessions';
         if (!is_dir($dir)) {
             mkdir($dir, 0700);
         }
-        // separate folder, so system cleanup does not end sessions
         ini_set('session.save_path', $dir);
         ini_set('session.gc_maxlifetime', (string) $keep);
         ini_set('session.gc_probability', '1');
-        // Lax keeps the sign-in when the panel is opened from a link
+        // Lax keeps links signed in
         session_name('panel');
         session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => (bool) $panel->cfg['security']['secure_cookies'], 'path' => '/']);
         ini_set('session.use_strict_mode', '1');
@@ -243,7 +230,7 @@ function web_run(): void
         if (isset($_SESSION['seen']) && time() - $_SESSION['seen'] > (empty($_SESSION['remember']) ? 1800 : $keep)) {
             $_SESSION = ['csrf' => bin2hex(random_bytes(32))];
         }
-        // the list's own refresh must not keep an idle session alive
+        // auto refresh does not extend session
         if (!isset($_SERVER['HTTP_X_AUTO'])) {
             $_SESSION['seen'] = time();
         }
@@ -265,7 +252,6 @@ function web_run(): void
             return;
         }
 
-        // [method, pattern, who (guest|user|admin|permission), handler]
         foreach (array_merge(auth_routes(), client_routes(), admin_routes()) as [$m, $pattern, $who, $handler]) {
             if ($m !== $method || !preg_match('#^' . $pattern . '$#D', $path, $args)) {
                 continue;

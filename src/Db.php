@@ -48,7 +48,6 @@ final class Db
         if ((int) $this->value('PRAGMA user_version') === 3) {
             $this->tx(function (): void {
                 if ((int) $this->value('PRAGMA user_version') === 3) {
-                    // durations a reseller may sell; empty means all
                     $this->pdo->exec("ALTER TABLE users ADD COLUMN months TEXT NOT NULL DEFAULT ''; PRAGMA user_version=4;");
                 }
             });
@@ -56,7 +55,6 @@ final class Db
         if ((int) $this->value('PRAGMA user_version') === 4) {
             $this->tx(function (): void {
                 if ((int) $this->value('PRAGMA user_version') === 4) {
-                    // trials are counted apart from clients, so deleting a client does not give the trial back
                     $this->pdo->exec('ALTER TABLE users ADD COLUMN trial_limit INTEGER NOT NULL DEFAULT 0;
                         CREATE TABLE trials(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, day TEXT NOT NULL); PRAGMA user_version=5;');
                 }
@@ -68,6 +66,29 @@ final class Db
                     // wilaya number; 0 means not set
                     $this->pdo->exec('ALTER TABLE clients ADD COLUMN wilaya INTEGER NOT NULL DEFAULT 0; PRAGMA user_version=6;');
                 }
+            });
+        }
+        $this->addAdminMarks();
+    }
+
+    // keep user_version for downgrades
+    private function addAdminMarks(): void
+    {
+        $missing = fn(string $table): bool =>
+            !$this->value("SELECT 1 FROM pragma_table_info('$table') WHERE name='by_admin'");
+        foreach (['audit', 'ledger'] as $table) {
+            if (!$missing($table)) {
+                continue;
+            }
+            $this->tx(function () use ($table, $missing): void {
+                if (!$missing($table)) {
+                    return;
+                }
+                $this->pdo->exec("ALTER TABLE $table ADD COLUMN by_admin INTEGER NOT NULL DEFAULT 0;
+                    DROP TRIGGER IF EXISTS {$table}_no_update;
+                    UPDATE $table SET by_admin=1 WHERE actor COLLATE NOCASE IN (SELECT username FROM users WHERE role='admin');
+                    CREATE TRIGGER {$table}_no_update BEFORE UPDATE ON $table
+                    BEGIN SELECT RAISE(ABORT,'$table is append-only'); END");
             });
         }
     }
@@ -99,7 +120,7 @@ final class Db
         return (int) $this->pdo->lastInsertId();
     }
 
-    /** Write transaction: takes the write lock first, so limit checks cannot race. */
+    /** Takes the write lock first. */
     public function tx(callable $work): mixed
     {
         $this->pdo->exec('BEGIN IMMEDIATE');
@@ -111,6 +132,20 @@ final class Db
             $this->pdo->exec('ROLLBACK');
             throw $e;
         }
+    }
+
+    public function purge(string $table, string $where, array $args): int
+    {
+        [$name, $guard] = [
+            'ledger' => ['ledger_no_delete', "BEGIN SELECT RAISE(ABORT,'ledger is append-only'); END"],
+            'audit' => ['audit_keep_recent', "WHEN OLD.created_at > datetime('now','-29 days') BEGIN SELECT RAISE(ABORT,'recent audit rows are kept'); END"],
+        ][$table];
+        return $this->tx(function () use ($table, $where, $args, $name, $guard): int {
+            $this->pdo->exec("DROP TRIGGER IF EXISTS $name");
+            $count = $this->run("DELETE FROM $table $where", $args)->rowCount();
+            $this->pdo->exec("CREATE TRIGGER $name BEFORE DELETE ON $table $guard");
+            return $count;
+        });
     }
 
     private const BILLING = <<<'SQL'

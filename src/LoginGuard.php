@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Counts wrong sign-ins per address and blocks the address, never the account. */
 final class LoginGuard
 {
     private const FOREVER = 4102444800;
@@ -10,7 +9,6 @@ final class LoginGuard
     {
     }
 
-    /** Failure key: known browsers are counted apart from others on the same IP. */
     public function key(?array $user, string $ip): string
     {
         $parts = $user ? explode('.', (string) ($_COOKIE['device_' . $user['id']] ?? '')) : [];
@@ -20,7 +18,6 @@ final class LoginGuard
         return $ip;
     }
 
-    /** Called after a successful sign-in. Changing the password forgets all devices. */
     public function remember(array $user): void
     {
         $id = bin2hex(random_bytes(16));
@@ -40,7 +37,6 @@ final class LoginGuard
         return (int) $this->p->db->value('SELECT blocked_until FROM ip_fails WHERE ip=?', [$ip]) > time();
     }
 
-    /** Records a failure and returns how many attempts are left. */
     public function fail(string $ip): int
     {
         $limit = $this->p->setting('ban_after');

@@ -13,6 +13,7 @@ The installer adds nginx, PHP and certbot.
 ```sh
 git clone https://github.com/didou07/oscam-panel.git
 cd oscam-panel
+chmod +x install.sh
 sudo ./install.sh
 ```
 

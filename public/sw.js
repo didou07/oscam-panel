@@ -1,2 +1,2 @@
-/* Only makes the panel installable. Nothing is cached: pages hold private data. */
+/* Enables install only; no caching. */
 self.addEventListener("fetch", function () {});

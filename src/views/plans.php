@@ -1,5 +1,4 @@
 <?php
-/* Durations and cost summary. Needs $plans, $balance, $action, $bill. */
 $picked = null;
 foreach ($plans as $o) {
     if ($o['checked']) {

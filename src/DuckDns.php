@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Keeps a free duckdns.org name pointing at this server's public IP. */
 final class DuckDns
 {
     private const INTERVAL = 300;
@@ -16,7 +15,6 @@ final class DuckDns
         return $value === false ? '' : (string) $value;
     }
 
-    /** An empty name turns DuckDNS off; an empty token keeps the saved one. */
     public function save(string $name, string $token): void
     {
         $name = preg_replace('/\.duckdns\.org$/', '', strtolower(trim($name)));
@@ -41,7 +39,6 @@ final class DuckDns
         $this->update(true);
     }
 
-    /** Called every minute by cron; contacts DuckDNS at most once per interval. */
     public function update(bool $force = false): void
     {
         $name = $this->get('name');

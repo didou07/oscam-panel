@@ -1,13 +1,12 @@
-<?php $field = fn(string $k, string $label, string $type, mixed $value, string $more = '', string $class = 'field', string $hint = '') => '<label class="' . $class . '">' . '<span>' . e($label) . ($hint !== '' ? '<small>' . e($hint) . '</small>' : '') . '</span>'
+<?php $field = fn(string $k, string $label, string $type, mixed $value, string $more = '', string $class = 'field') => '<label class="' . $class . '">' . '<span>' . e($label) . '</span>'
     . '<input type="' . $type . '" name="' . $k . '" value="' . e($value) . '" ' . $more . '></label>';
-$num = fn(string $k) => $field($k, t(Panel::SETTINGS[$k][0]), 'number', $values[$k], 'min="0"', 'field full row', isset(Panel::SETTINGS[$k][4]) ? t(Panel::SETTINGS[$k][4]) : ''); ?>
+$num = fn(string $k) => $field($k, t(Panel::SETTINGS[$k][0]), 'number', $values[$k], 'min="0"', 'field full row'); ?>
 <h1 hidden><?= t('Settings') ?></h1>
 <form method="post" class="cards" id="settings"><?= csrf_field() ?>
   <section class="panel"><h2><?= t('OSCam connection') ?></h2><div class="fields">
     <?= $field('url', t('WebIf URL'), 'url', $cfg['oscam']['url'], 'dir="ltr"', 'field full') ?>
     <?= $field('username', t('User'), 'text', $cfg['oscam']['username'], 'autocomplete="off" dir="ltr"', 'field full') ?>
-    <?= $field('password', t('Password'), 'password', '', 'placeholder="' . t('Unchanged') . '" autocomplete="new-password" dir="ltr"', 'field full') ?>
-    <?= $field('default_group', t('Default group'), 'number', $cfg['default_group'], 'min="1" max="64"', 'field full') ?>
+    <?= $field('password', t('Password'), 'password', '', 'autocomplete="new-password" dir="ltr"', 'field full') ?>
   </div></section>
   <section class="panel"><h2><?= t('Panel') ?></h2><div class="fields">
     <label class="field full"><?= t('Currency') ?><select name="currency" dir="ltr"><?php foreach (require __DIR__ . '/../currencies.php' as $code => $name): ?><option value="<?= $code ?>"<?= $code === $cfg['currency'] ? ' selected' : '' ?>><?= e("$code — $name") ?></option><?php endforeach ?></select></label>

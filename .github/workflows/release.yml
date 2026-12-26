@@ -20,7 +20,6 @@ jobs:
           [ -n "$version" ] || { echo "PANEL_VERSION not found"; exit 1; }
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already released"; exit 0; fi
-          # a broken file must not reach servers, which install releases as root
           find src public bin -type f \( -name '*.php' -o -path bin/panel \) -print0 | xargs -0 -n1 php -l >/dev/null
           bash -n install.sh
           bash -n deploy/panel-root

@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// nginx hands everything outside /assets/ to this file, the service worker included
 if (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) === '/sw.js') {
     header('Content-Type: text/javascript');
     readfile(__DIR__ . '/sw.js');

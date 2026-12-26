@@ -1,11 +1,22 @@
 <?php
 declare(strict_types=1);
 
-/** Packages (OSCam groups), reseller prices, balances and the ledger. Amounts are whole dinars. */
 final class Billing
 {
-    public function __construct(private Panel $p)
+    public function __construct(private Panel $p, private ?array $seller = null)
     {
+        if (($seller['role'] ?? '') !== 'reseller') {
+            $this->seller = null;
+        }
+    }
+
+    /** @return array{hidden:string[],only:bool} */
+
+    public function offersOf(int $id): array
+    {
+        $saved = json_decode($this->setting("seller_offers_$id", ''), true);
+        return ['hidden' => (array) ($saved['hidden'] ?? []),
+            'only' => (bool) ($saved['only'] ?? $this->setting('bill_only_bundles', '0') === '1')];
     }
 
     private function setting(string $key, string $default): string
@@ -17,12 +28,14 @@ final class Billing
     public const DURATIONS = [1, 3, 6, 12];
 
     /** @return int[] durations offered, in months */
+
     public function months(): array
     {
         return array_values(array_intersect(self::DURATIONS, array_map('intval', explode(',', $this->setting('bill_months', '1,3,6,12')))));
     }
 
     /** @return int[] durations this account may sell */
+
     public function monthsFor(array $user): array
     {
         $own = (string) ($user['months'] ?? '');
@@ -46,6 +59,7 @@ final class Billing
     }
 
     /** @return array<int,array<int,int>> price by group and months */
+
     public function prices(): array
     {
         $out = [];
@@ -82,14 +96,10 @@ final class Billing
             if (count($members) < 2 || !$price) {
                 throw new UserError(t('A bundle needs two packages or more and a price') . ($name === '' ? '' : " ($name)"));
             }
-            $bundles[] = ['name' => $name ?: t('Bundle'), 'groups' => $members, 'price' => $price];
+            $id = preg_match('/^[a-f0-9]{8}$/D', (string) ($row['id'] ?? '')) ? $row['id'] : bin2hex(random_bytes(4));
+            $bundles[] = ['id' => $id, 'name' => $name ?: t('Bundle'), 'groups' => $members, 'price' => $price];
         }
         usort($bundles, fn(array $a, array $b) => count($b['groups']) <=> count($a['groups']));
-        $only = !empty($in['only_bundles']);
-        if ($only && !$bundles) {
-            throw new UserError(t('Add a bundle before selling bundles only'));
-        }
-        // a new row raises the group count only once it has a name or a price
         $count = $this->groupCount();
         foreach (array_keys((array) ($in['name'] ?? [])) as $g) {
             $filled = trim((string) $in['name'][$g]) !== '' || array_filter((array) ($in['price'][$g] ?? []), fn($v) => trim((string) $v) !== '');
@@ -97,7 +107,7 @@ final class Billing
                 $count = max($count, min(64, (int) $g));
             }
         }
-        $this->p->db->tx(function () use ($in, $months, $count, $bundles, $only): void {
+        $this->p->db->tx(function () use ($in, $months, $count, $bundles): void {
             $db = $this->p->db;
             foreach ((array) ($in['name'] ?? []) as $g => $name) {
                 $name = mb_substr(trim((string) $name), 0, 30);
@@ -116,16 +126,16 @@ final class Billing
             $gone = fn(int $g) => $g > $count;
             $kept = array_values(array_filter($bundles, fn(array $b) => !array_filter($b['groups'], $gone)));
             $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_bundles', json_encode($kept)]);
-            $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_only_bundles', $only ? '1' : '0']);
+            if (!$kept) {
+                $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_only_bundles', '0']);
+            }
             $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_months', implode(',', $months)]);
             $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_groups', (string) $count]);
-            // a removed package must not stay on sale through its old prices
             $db->run('DELETE FROM prices WHERE grp>?', [$count]);
             $db->run('DELETE FROM packages WHERE grp>?', [$count]);
         });
     }
 
-    /* Delete alone, so unfinished input cannot block it. */
 
     public function deleteBundle(int $index): void
     {
@@ -142,7 +152,6 @@ final class Billing
             $db = $this->p->db;
             $db->run('DELETE FROM prices WHERE grp=?', [$group]);
             $db->run('DELETE FROM packages WHERE grp=?', [$group]);
-            // group numbers belong to OSCam, so deleting never renumbers: only the last row disappears
             $count = $this->groupCount();
             if ($group === $count && $count > 1) {
                 $db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_groups', (string) ($count - 1)]);
@@ -154,31 +163,37 @@ final class Billing
     private function storeBundles(array $bundles): void
     {
         $this->p->db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_bundles', json_encode($bundles)]);
-        // with no bundle left, "bundles only" would leave sellers with nothing to buy
         if (!$bundles) {
             $this->p->db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['bill_only_bundles', '0']);
         }
     }
 
-    /** Sellers may buy bundles only, never a package on its own. */
     public function bundlesOnly(): bool
     {
-        return $this->setting('bill_only_bundles', '0') === '1';
+        return $this->seller !== null && $this->offersOf((int) $this->seller['id'])['only'] && $this->bundles();
     }
 
-    /** Packages sold together at one price; the largest come first so both sides match them alike. */
     public function bundles(): array
     {
-        return json_decode($this->setting('bill_bundles', '[]'), true) ?: [];
+        $all = json_decode($this->setting('bill_bundles', '[]'), true) ?: [];
+        foreach ($all as &$b) { // older bundles have no id
+            $b['id'] ??= substr(md5($b['name'] . ':' . implode(',', $b['groups'])), 0, 8);
+        }
+        unset($b);
+        if ($this->seller === null) {
+            return $all;
+        }
+        $hidden = $this->offersOf((int) $this->seller['id'])['hidden'];
+        return array_values(array_filter($all, fn(array $b) => !in_array($b['id'], $hidden, true)));
     }
 
-    /** Cheapest way to pay for these groups with bundles and single prices. $strict: null if any is unsold. */
     public function total(array $groups, int $months, bool $strict = true): ?int
     {
         $bundles = $this->bundles();
         $prices = $this->prices();
         $only = $strict && $this->bundlesOnly();
-        $best = function (array $left, int $i) use (&$best, $bundles, $prices, $months, $strict, $only): ?int {
+        $all = array_map('intval', $groups);
+        $best = function (array $left, int $i) use (&$best, $all, $bundles, $prices, $months, $strict, $only): ?int {
             if ($i === count($bundles)) {
                 if ($only && $left) {
                     return null;
@@ -194,17 +209,16 @@ final class Billing
             }
             $options = [$best($left, $i + 1)];
             $b = $bundles[$i];
-            if (isset($b['price'][$months]) && !array_diff($b['groups'], $left)) {
+            if (isset($b['price'][$months]) && !array_diff($b['groups'], $all) && array_intersect($b['groups'], $left)) {
                 $rest = $best(array_diff($left, $b['groups']), $i + 1);
                 $options[] = $rest === null ? null : $rest + $b['price'][$months];
             }
             $options = array_filter($options, fn(?int $v) => $v !== null);
             return $options ? min($options) : null;
         };
-        return $best(array_map('intval', $groups), 0);
+        return $best($all, 0);
     }
 
-    /** Can this group be ticked: priced alone, or part of a bundle the seller may sell in full. */
     public function sellable(int $group, array $months, array $allowed): bool
     {
         $rows = [$this->bundlesOnly() ? [] : ($this->prices()[$group] ?? [])];
@@ -221,7 +235,19 @@ final class Billing
         return false;
     }
 
-    /** Price of these packages for this duration; null when one of them is not sold for it. */
+    /** Unpriced groups outside a full bundle. */
+    public function loose(array $groups): array
+    {
+        $prices = $this->bundlesOnly() ? [] : $this->prices();
+        $covered = [];
+        foreach ($this->bundles() as $b) {
+            if (!array_diff($b['groups'], $groups)) {
+                $covered = array_merge($covered, $b['groups']);
+            }
+        }
+        return array_values(array_filter($groups, fn(int $g) => empty($prices[$g]) && !in_array($g, $covered, true)));
+    }
+
     public function quote(array $groups, int $months): ?int
     {
         return $groups ? $this->total($groups, $months) : null;
@@ -245,20 +271,17 @@ final class Billing
         throw new UserError(t('Choose a package'));
     }
 
-    /** Upgrade fee for the remaining days, rounded up. */
     public function upgradeFee(array $old, array $new, int $months, int $days): int
     {
         $added = array_diff($new, $old);
         if (!$added || $days <= 0 || $months <= 0) {
             return 0;
         }
-        // difference between the two selections, so a completed bundle gets its discount
         $gap = max(0, $this->total($new, $months, false) - $this->total($old, $months, false));
         $year = $months * 365;
         return intdiv($gap * $days * 12 + $year - 1, $year);
     }
 
-    /** Shortest duration selling all these packages; sets the upgrade rate. */
     public function upgradeMonths(array $user, array $groups): ?int
     {
         foreach ($this->monthsFor($user) as $m) {
@@ -274,13 +297,12 @@ final class Billing
         return max(0, (int) (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($until))->format('%r%a'));
     }
 
-    /** Changes whenever a price does, so nobody is charged a price other than the one shown. */
     public function stamp(): string
     {
         return substr(hash('sha256', json_encode([$this->prices(), $this->bundles(), $this->bundlesOnly()])), 0, 16);
     }
 
-    /** Must run inside a transaction, so two requests cannot spend the same money. */
+    /** Must run inside a transaction. */
     public function move(int $userId, int $amount, string $note, string $actor): void
     {
         $user = $this->p->db->one('SELECT * FROM users WHERE id=?', [$userId]) ?? throw new UserError(t('Account not found'));
@@ -289,11 +311,11 @@ final class Billing
             throw new UserError(t('Not enough balance. Available: ') . money((int) $user['balance']));
         }
         $this->p->db->run('UPDATE users SET balance=? WHERE id=?', [$balance, $userId]);
-        $this->p->db->run('INSERT INTO ledger(created_at,user_id,username,amount,balance,note,actor) VALUES(?,?,?,?,?,?,?)',
-            [date('Y-m-d H:i:s'), $userId, $user['username'], $amount, $balance, mb_substr($note, 0, 120), $actor]);
+        $this->p->db->run("INSERT INTO ledger(created_at,user_id,username,amount,balance,note,actor,by_admin)
+            VALUES(?,?,?,?,?,?,?,EXISTS(SELECT 1 FROM users WHERE username=? AND role='admin'))",
+            [date('Y-m-d H:i:s'), $userId, $user['username'], $amount, $balance, mb_substr($note, 0, 120), $actor, $actor]);
     }
 
-    /** Adds calendar months; 31 January + 1 month is the end of February. */
     public static function addMonths(string $from, int $months): string
     {
         $start = new DateTimeImmutable($from);

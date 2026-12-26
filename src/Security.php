@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Encryption at rest, password hashing and TOTP. */
 final class Security
 {
     private string $key;
@@ -15,7 +14,7 @@ final class Security
         $this->key = $key;
     }
 
-    /** $context binds the ciphertext to its row, so it cannot be copied onto another account. */
+    /** $context binds ciphertext to its row. */
     public function encrypt(string $plain, string $context): string
     {
         $nonce = random_bytes(24);
@@ -67,7 +66,6 @@ final class Security
         return str_pad((string) ($num % 1000000), 6, '0', STR_PAD_LEFT);
     }
 
-    /** The matching time step, newer than $lastStep (no replay), or null. */
     public static function totpMatch(string $secret, string $code, int $lastStep): ?int
     {
         $now = intdiv(time(), 30);

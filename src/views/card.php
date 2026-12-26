@@ -1,6 +1,6 @@
 <header class="page-head"><h1><?= e($client['username']) ?></h1><a class="btn icon" href="<?= e(list_url()) ?>" title="<?= t('Back') ?>" aria-label="<?= t('Back') ?>"><?= icon('back') ?></a></header>
 <?php if (!$card['servers']): ?>
-<div class="panel empty"><?= t('No card server yet.') ?><?php if ($user['role'] === 'admin'): ?> <a href="/servers"><?= t('Add a server') ?></a><?php else: ?> <?= t('Ask the admin to add one.') ?><?php endif ?></div>
+<div class="panel empty"><?= t('No card server yet.') ?><?php if ($user['role'] === 'admin'): ?> <a href="/servers"><?= t('Add a server') ?></a><?php endif ?></div>
 <?php else: ?>
 <div id="card-app" class="panel narrow body" data-card="<?= e(json_encode($card)) ?>">
   <label class="field"<?= count($card['servers']) > 1 ? '' : ' hidden' ?>><?= t('Server') ?>

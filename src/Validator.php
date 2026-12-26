@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-/** An error whose message is safe to show to the person using the panel. */
+/** Message is safe to show to users. */
 final class UserError extends RuntimeException
 {
 }
 
-/** Every value that can reach OSCam goes through here first. */
+/** Validates input before it reaches OSCam. */
 final class V
 {
 
@@ -34,7 +34,6 @@ final class V
         return self::match('/^[\x21-\x7e]{6,32}$/D', $v, 'Client password: 6-32 visible characters, no spaces');
     }
 
-    /** Shown in OSCam as the account description, so it must stay on one plain line. */
     public static function description(string $v): string
     {
         $v = trim($v);
@@ -57,6 +56,7 @@ final class V
     }
 
     /** @return int[] */
+
     public static function groups(string $raw): array
     {
         $out = [];

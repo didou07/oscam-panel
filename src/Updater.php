@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Panel releases; deploy/panel-root installs the chosen one. */
 final class Updater
 {
     /** Lowest release the panel can switch to. */
@@ -17,14 +16,12 @@ final class Updater
         return preg_match('~^[\w.-]+/[\w.-]+$~D', $repo) ? $repo : '';
     }
 
-    /** The newest release above $current, from the saved list only: pages never wait for GitHub. */
     public function newer(string $current): ?string
     {
         $tag = is_file($this->cache) ? ($this->versions(false, -1)[0] ?? null) : null;
         return $tag !== null && version_compare(substr($tag, 1), $current, '>') ? $tag : null;
     }
 
-    /** For the scheduled task: asks GitHub every 6 hours, also after a failed try. */
     public function refresh(): void
     {
         if (is_file($this->cache) && time() - filemtime($this->cache) < 21600) {
@@ -36,6 +33,7 @@ final class Updater
     }
 
     /** @return string[]|null tags, newest first; null when GitHub cannot be reached */
+
     public function versions(bool $fresh = false, int $maxAge = 21600): ?array
     {
         if ($this->repo() === '') {

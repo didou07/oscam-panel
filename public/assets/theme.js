@@ -1,4 +1,3 @@
-/* Applies the saved theme before the page paints, and toggles it. */
 (function () {
   var root = document.documentElement;
   try { root.dataset.theme = localStorage.getItem("theme") || "light"; } catch (e) { root.dataset.theme = "light"; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Root helper. Runs only one fixed action requested by the web panel; request contents are untrusted.
+# Root helper: request contents are untrusted.
 set -uo pipefail
 BASE=${PANEL_OPS_DIR:-/var/lib/oscam-panel}
 SITE=${PANEL_SITE:-/etc/nginx/sites-available/oscam-panel}
@@ -8,7 +8,7 @@ REQ=$BASE/requests
 svc() { systemctl "$1" "$2"; }
 report() { { date -u '+%Y-%m-%d %H:%M UTC'; echo "$1"; echo "$2" | tail -n 12; } > "$BASE/status"; chmod 644 "$BASE/status"; }
 
-# installs a published release; the repository name comes from a root-owned file, never from the web
+# repo name comes from a root-owned file
 update() {
     local tag=$1 repo tmp out dest=${PANEL_DEST:-/opt/oscam-panel}
     repo=$(head -n1 "$BASE/repo" 2>/dev/null)

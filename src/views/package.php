@@ -5,7 +5,7 @@
 <form method="post" class="panel narrow form" data-add-package><?= csrf_field() ?><input type="hidden" name="expect" value="<?= e($client['expire_date']) ?>">
   <input type="hidden" name="prices" value="<?= $bill->stamp() ?>">
   <dl class="summary">
-    <div><dt><?= t('Current package') ?></dt><dd><?= tags(array_map($bill->name(...), $groups)) ?></dd></div>
+    <div><dt><?= t('Current package') ?></dt><dd><?= tags(array_map($bill->name(...), $current)) ?></dd></div>
     <div><dt><?= t('Current expiry date') ?></dt><dd><bdi><?= e($client['expire_date']) ?></bdi></dd></div>
   </dl>
   

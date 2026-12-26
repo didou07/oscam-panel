@@ -19,8 +19,8 @@ foreach ($flash as [$kind, $text]) {
     $messages .= '<div class="flash ' . e($kind) . '" role="status">' . icon($kind === 'ok' ? 'check' : 'alert') . '<span>' . e($text) . '</span></div>';
 }
 $here = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$link = fn(string $url, string $ic, string $label, bool $on = false, string $class = '') =>
-    '<a href="' . $url . '" class="' . $class . ($on || $here === $url ? ' active' : '') . '">' . icon($ic) . '<span>' . e($label) . '</span></a>';
+$link = fn(string $url, string $ic, string $label, bool $on = false, string $class = '', string $mark = '') =>
+    '<a href="' . $url . '" class="' . $class . ($on || $here === $url ? ' active' : '') . '">' . icon($ic) . ($mark === '' ? '<span>' . e($label) . '</span>' : '<span dir="ltr">' . e($label) . $mark . '</span>') . '</a>';
 $other = lang() === 'ar' ? 'English' : 'العربية';
 $brand = '<div class="brand">' . icon('logo') . '<span dir="ltr">OSCam Panel' . ' <small dir="ltr">v' . PANEL_VERSION . '</small>' . '</span><button type="button" class="btn icon lang-btn" data-lang="' . (lang() === 'ar' ? 'en' : 'ar') . '" title="' . $other . '" aria-label="' . $other . '">' . icon('lang') . '</button>'
     . '<button type="button" class="btn icon" data-theme-toggle title="' . t('Theme') . '" aria-label="' . t('Theme') . '"><span class="in-light">' . icon('moon') . '</span><span class="in-dark">' . icon('sun') . '</span></button></div>';
@@ -46,7 +46,7 @@ if ($user):
     <?php endif ?>
     <div class="spacer"></div>
     <?php if (!$admin): ?><a class="wallet" href="/balance"><span><?= t('Your balance') ?></span> <b><?= money((int) $user['balance']) ?></b></a><?php endif ?>
-    <?= $link('/account', 'user', $user['username']) ?>
+    <?= $link('/account', 'user', $user['username'], false, '', admin_star($admin)) ?>
     <form method="post" action="/logout"><?= csrf_field() ?><button title="<?= t('Log out') ?>"><?= icon('out') ?><span><?= t('Log out') ?></span></button></form>
   </nav>
   <main class="content"><?php if ($admin && isset($setup[$here])): ?><nav class="tabs" aria-label="<?= t('Settings') ?>"><?php foreach ($setup as $url => $label): ?><a class="btn<?= $here === $url ? ' primary' : '' ?>" href="<?= $url ?>"><?= icon(['/settings' => 'sliders', '/servers' => 'server', '/system' => 'refresh', '/audit' => 'list'][$url]) ?><?= $label ?></a><?php endforeach ?></nav><?php endif ?><?php if ($newer !== null && $here !== '/system'): ?><a class="flash notice update-note" href="/system"><?= icon('refresh') ?><span><?= e(sprintf(t('Version %s is available'), $newer)) ?></span></a><?php endif ?><?= $messages . decorate($body) ?></main>
@@ -56,7 +56,7 @@ if ($user):
     <?php if (Panel::can($user, 'add')): ?><a class="fab" data-window="" href="/clients/new" aria-label="<?= t('Add client') ?>"><?= icon('plus') ?></a><?php endif ?>
     <?= $admin ? $link('/prices', 'chart', t('Prices')) : $link('/account', 'user', t('My account')) ?>
     <?php if ($admin): ?><label for="menu"><?= icon('list') ?><span><?= t('More') ?></span></label>
-    <?php else: /* everything else is already on screen */ ?><form method="post" action="/logout" data-confirm="<?= t('Log out?') ?>"><?= csrf_field() ?><button><?= icon('out') ?><span><?= t('Log out') ?></span></button></form><?php endif ?>
+    <?php else: /* no menu needed */ ?><form method="post" action="/logout" data-confirm="<?= t('Log out?') ?>"><?= csrf_field() ?><button><?= icon('out') ?><span><?= t('Log out') ?></span></button></form><?php endif ?>
   </nav>
 </div>
 <?php else: ?>

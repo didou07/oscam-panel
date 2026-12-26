@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Asks the root helper (deploy/panel-root) for certificate actions. */
 final class System
 {
     private string $dir;
@@ -52,6 +51,7 @@ final class System
     }
 
     /** @return string[] lines of a file written by the helper */
+
     public function read(string $name): array
     {
         $file = $this->dir . '/' . $name;

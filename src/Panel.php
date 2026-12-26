@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/** Business rules. Pages and the CLI change data only through this class. */
 final class Panel
 {
     public const PERMS = [
@@ -14,9 +13,9 @@ final class Panel
     ];
     public const SETTINGS = [
         'ban_after' => ['Wrong attempts', 3, 100, 5],
-        'ban_minutes' => ['Block minutes', 0, 525600, 60, '0 = permanent'],
-        'purge_expired_days' => ['Delete expired (days)', 0, 3650, 0, '0 = off'],
-        'purge_audit_days' => ['Keep log (days)', 0, 3650, 0, '0 = forever'],
+        'ban_minutes' => ['Block minutes', 0, 525600, 60],
+        'purge_expired_days' => ['Delete expired (days)', 0, 3650, 0],
+        'purge_audit_days' => ['Keep log (days)', 0, 3650, 0],
     ];
 
     public Db $db;
@@ -28,7 +27,6 @@ final class Panel
         $this->sec = new Security($cfg['app_key']);
         $dataDir = getenv('PANEL_DATA_DIR') ?: dirname(__DIR__) . '/data';
         $this->db = new Db(rtrim($dataDir, '/') . '/panel.db');
-        // values saved on the Settings page override config.php
         $saved = fn(string $k) => $this->db->value('SELECT value FROM settings WHERE key=?', ['cfg_' . $k]);
         foreach (['url', 'username', 'password'] as $k) {
             if (($v = $saved($k)) !== false) {
@@ -36,7 +34,6 @@ final class Panel
             }
         }
         $this->cfg['timezone'] = $saved('timezone') ?: $this->cfg['timezone'];
-        $this->cfg['default_group'] = $saved('default_group') ?: $this->cfg['default_group'];
         date_default_timezone_set($this->cfg['timezone']);
         $this->cfg['currency'] = $saved('currency') ?: 'DZD';
         currency($this->cfg['currency']);
@@ -45,9 +42,10 @@ final class Panel
 
     public function audit(string $actor, string $action, string $target = '', string $detail = '', string $ip = ''): void
     {
-        // UTC, so the retention trigger in the database compares like with like
-        $this->db->run('INSERT INTO audit(created_at,actor,action,target,detail,ip) VALUES(?,?,?,?,?,?)',
-            [gmdate('Y-m-d H:i:s'), $actor, $action, substr($target, 0, 100), substr($detail, 0, 300), $ip]);
+        // UTC to match the retention trigger
+        $this->db->run("INSERT INTO audit(created_at,actor,action,target,detail,ip,by_admin)
+            VALUES(?,?,?,?,?,?,EXISTS(SELECT 1 FROM users WHERE username=? AND role='admin'))",
+            [gmdate('Y-m-d H:i:s'), $actor, $action, substr($target, 0, 100), substr($detail, 0, 300), $ip, $actor]);
     }
 
     public function setting(string $key): int
@@ -77,8 +75,7 @@ final class Panel
             if (!isset((require __DIR__ . '/currencies.php')[$currency])) {
                 throw new UserError('Unknown currency');
             }
-            $clean += ['cfg_url' => $url, 'cfg_username' => trim((string) $input['username']), 'cfg_timezone' => $input['timezone'], 'cfg_currency' => $currency,
-                'cfg_default_group' => (string) V::int((string) ($input['default_group'] ?? '1'), 1, 64, 'Default group')];
+            $clean += ['cfg_url' => $url, 'cfg_username' => trim((string) $input['username']), 'cfg_timezone' => $input['timezone'], 'cfg_currency' => $currency];
             if (($input['password'] ?? '') !== '') {
                 $clean['cfg_password'] = $this->sec->encrypt((string) $input['password'], 'oscam');
             }
@@ -90,11 +87,9 @@ final class Panel
 
     public static function can(array $user, string $perm): bool
     {
-        // sellers access their own clients only; client() enforces it
         return $perm === 'password' || $perm === 'card' || $user['role'] === 'admin' || in_array($perm, explode(',', $user['perms']), true);
     }
 
-    // ---- staff accounts --------------------------------------------------------------------
 
     public function createUser(string $username, string $password, string $role): int
     {
@@ -122,7 +117,7 @@ final class Panel
     {
         $user = $this->db->one('SELECT * FROM users WHERE id=?', [$userId]) ?? throw new UserError(t('Account not found'));
         V::staffPassword($password, $user['username']);
-        // session_rev signs out every open session of this account
+        // signs out all sessions
         $this->db->run('UPDATE users SET pw_hash=?, session_rev=session_rev+1 WHERE id=?',
             [Security::hash($password), $userId]);
     }
@@ -130,6 +125,16 @@ final class Panel
     public function updateReseller(int $id, array $in): void
     {
         $perms = array_intersect(array_keys(self::PERMS), (array) ($in['perms'] ?? []));
+        if (!empty($in['offers_sent'])) {
+            $ids = array_column((new Billing($this))->bundles(), 'id');
+            $shown = array_intersect($ids, (array) ($in['offers'] ?? []));
+            $only = !empty($in['offers_only']);
+            if ($only && !$shown) {
+                throw new UserError(t('Add a bundle before selling bundles only'));
+            }
+            $this->db->run('REPLACE INTO settings(key,value) VALUES(?,?)',
+                ["seller_offers_$id", json_encode(['hidden' => array_values(array_diff($ids, $shown)), 'only' => $only])]);
+        }
         $this->db->run("UPDATE users SET active=?, perms=?, max_clients=?, groups=?, allowed_ips=?
             WHERE id=? AND role='reseller'", [
             empty($in['active']) ? 0 : 1,
@@ -158,7 +163,6 @@ final class Panel
         return max(0, (int) $user['trial_limit'] - $used);
     }
 
-    // ---- clients ---------------------------------------------------------------------------
 
     /** A reseller only ever sees their own clients. */
     public function client(array $actor, int $id): array
@@ -185,16 +189,28 @@ final class Panel
     {
         $wanted = V::groups($raw);
         if ($actor['role'] !== 'admin') {
-            $allowed = V::groups($actor['groups']) ?: V::groups($this->cfg['default_group']);
+            $allowed = V::groups($actor['groups']);
             $wanted = $wanted ?: $allowed;
             if (array_diff($wanted, $allowed)) {
                 throw new UserError(t('You may only use groups: ') . implode(', ', $allowed));
             }
         }
-        return implode(',', $wanted ?: V::groups($this->cfg['default_group']));
+        if (!$wanted) {
+            throw new UserError(t('Choose a package'));
+        }
+        return implode(',', $wanted);
     }
 
-    /** A price shown on a form that has since changed is never charged. */
+    /** @return array{int[],int[]} groups the seller can still sell, and the rest */
+    public function splitGroups(Billing $bill, array $seller, array $groups): array
+    {
+        $allowed = V::groups($seller['groups']);
+        $months = $bill->monthsFor($seller);
+        $kept = array_values(array_filter($groups,
+            fn(int $g) => in_array($g, $allowed, true) && $bill->sellable($g, $months, $allowed)));
+        return [$kept, array_values(array_diff($groups, $kept))];
+    }
+
     private static function samePrices(Billing $bill, array $in): void
     {
         if (isset($in['prices']) && $in['prices'] !== $bill->stamp()) {
@@ -203,6 +219,7 @@ final class Panel
     }
 
     /** @return int the amount taken from the seller's balance */
+
     public function addClient(array $actor, array $in, string $ip = ''): int
     {
         return $this->db->tx(function () use ($actor, $in, $ip): int {
@@ -218,7 +235,6 @@ final class Panel
             if (in_array($name, $this->cfg['ignored_users'], true) || $this->db->value('SELECT 1 FROM clients WHERE username=?', [$name])) {
                 throw new UserError(t('This client username is already in use'));
             }
-            // never pick packages for a seller: they would pay for what they did not see
             if ($actor['role'] !== 'admin' && self::groupList($in['groups'] ?? '') === '') {
                 throw new UserError(t('Choose a package'));
             }
@@ -232,7 +248,7 @@ final class Panel
                 $this->db->run('INSERT INTO trials(user_id,day) VALUES(?,?)', [$actor['id'], date('Y-m-d')]);
                 $expiry = date('Y-m-d', strtotime('+1 day'));
             } else {
-                $bill = new Billing($this);
+                $bill = new Billing($this, $actor);
                 $months = (int) ($in['months'] ?? 0);
                 if (!in_array($months, $bill->monthsFor($actor), true)) {
                     throw new UserError(t('Choose a subscription'));
@@ -263,10 +279,8 @@ final class Panel
             if (($in['password'] ?? '') !== '') {
                 $enc = $this->sec->encrypt(V::clientPassword((string) $in['password']), 'client:' . $c['username']);
             }
-            // an unchanged date is kept as it is, so an expired client can still be edited
             $date = trim((string) ($in['expire_date'] ?? ''));
             $date = $date === $c['expire_date'] ? $date : V::expiry($date);
-            // expiry and packages are paid for: resellers change them only by renewing
             $admin = $actor['role'] === 'admin';
             $date = $admin ? $date : $c['expire_date'];
             $groups = $admin ? $this->groupsFor($actor, self::groupList($in['groups'] ?? '')) : $c['groups'];
@@ -283,7 +297,6 @@ final class Panel
         });
     }
 
-    /** OSCam has no rename: the new name is added and a hidden row removes the old one. */
     private function rename_client(array $actor, array $c, string $name, string $ip): void
     {
         if (!self::can($actor, 'rename')) {
@@ -302,40 +315,49 @@ final class Panel
     }
 
     /** @return int the amount taken from the seller's balance */
+
     public function renewClient(array $actor, int $id, int $months, string $ip = '', ?string $expect = null, array $in = []): int
     {
         return $this->db->tx(function () use ($actor, $id, $months, $ip, $expect, $in): int {
             $charged = 0;
             $c = $this->client($actor, $id);
-            // a repeated or stale form must not charge twice
+            // no double charge
             if ($expect !== null && $expect !== $c['expire_date']) {
                 throw new UserError(t('Already renewed. Check the new date.'));
             }
             if ($c['expire_date'] === '') {
                 throw new UserError(t('This client has no expiry date'));
             }
-            $bill = new Billing($this);
+            $bill = new Billing($this, $actor);
             $current = V::groups($c['groups']);
             $picked = self::groupList($in['groups'] ?? '');
             $groups = $c['groups'];
             if ($actor['role'] !== 'admin') {
-                $this->groupsFor($actor, $c['groups']); // a client with a package this seller may not sell stays untouched
-                $groups = $this->groupsFor($actor, $picked === '' ? $c['groups'] : $picked);
+                [$kept, $dropped] = $this->splitGroups($bill, $actor, $current);
+                $wanted = $picked === '' ? $kept : V::groups($picked);
+                if ($months === 0) {
+                    $wanted = array_values(array_diff($wanted, $dropped));
+                }
+                if (!$wanted) {
+                    throw new UserError(t('Choose a package'));
+                }
+                $groups = $this->groupsFor($actor, implode(',', $wanted));
                 $new = V::groups($groups);
                 $days = Billing::daysLeft($c['expire_date']);
-                if ($months === 0) { // upgrade only: the date stays, only the difference is paid
+                if ($months === 0) {
                     $rate = $bill->upgradeMonths($actor, $new);
-                    if ($rate === null || !$days || !array_diff($new, $current)) {
+                    if ($rate === null || !$days || !array_diff($new, $kept)) {
                         throw new UserError(t('Choose a subscription'));
                     }
                     self::samePrices($bill, $in);
-                    $charged = $bill->upgradeFee($current, $new, $rate, $days);
+                    $charged = $bill->upgradeFee($kept, $new, $rate, $days);
+                    $groups = implode(',', V::groups(implode(',', array_merge($new, $dropped))));
                 } else {
                     if (!in_array($months, $bill->monthsFor($actor), true)) {
                         throw new UserError(t('Choose a subscription'));
                     }
                     self::samePrices($bill, $in);
-                    $charged = $bill->cost($groups, $months) + $bill->upgradeFee($current, $new, $months, $days);
+                    $charged = $bill->cost($groups, $months) + $bill->upgradeFee($kept, $new, $months, $days);
                 }
             } elseif (!in_array($months, $bill->months(), true)) {
                 throw new UserError(t('Choose a duration'));
@@ -374,9 +396,7 @@ final class Panel
         $this->db->run("UPDATE clients SET rev=rev+1, sync_op='delete', sync_attempts=0, sync_next=0 WHERE id=?", [$id]);
     }
 
-    // ---- OSCam -----------------------------------------------------------------------------
 
-    /** Push pending changes. The row stays queued until OSCam confirms it. */
     public function sync(bool $force = false): array
     {
         $result = ['done' => 0, 'failed' => 0];
@@ -418,7 +438,6 @@ final class Panel
         return $result;
     }
 
-    /** Cache OSCam answers briefly to avoid repeated WebIf polling. */
     private function cached(string $key, callable $fetch): array
     {
         $at = (int) ($this->db->value('SELECT value FROM settings WHERE key=?', [$key . '_at']) ?: 0);
@@ -439,7 +458,6 @@ final class Panel
         return $this->cached('live_cache', $this->api->live(...));
     }
 
-    /** Scheduled work: automatic rules, then the sync queue. */
     public function cron(): array
     {
         $purged = 0;

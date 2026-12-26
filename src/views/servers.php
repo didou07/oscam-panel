@@ -1,5 +1,5 @@
 <header class="page-head"><h1 hidden><?= t('Card servers') ?></h1><button type="button" class="btn primary" data-open="server-form"><?= icon('plus') ?><?= t('Add server') ?></button></header>
-<?php if ($rows): ?><div class="panel"><table class="servers"><thead><tr><th><?= t('Name') ?></th><th><?= t('Address') ?></th><th></th></tr></thead>
+<?php if ($rows): ?><div class="panel"><table class="servers"><thead><tr><th><?= t('Name') ?></th><th><?= t('Address') ?></th><th><?= t('Actions') ?></th></tr></thead>
 <tbody><?php foreach ($rows as $s): $id = (int) $s['id']; ?><tr><td><?= e($s['name']) ?></td><td><bdi dir="ltr"><?= e($s['host'] . ':' . $s['port']) ?></bdi></td>
   <td class="actions"><a class="btn icon" data-window="" href="/servers?edit=<?= $id ?>" title="<?= t('Edit') ?>" aria-label="<?= t('Edit') ?>"><?= icon('edit') ?></a> <?= action_button("/servers/$id/delete", 'trash', t('Delete'), 'icon danger', t('Delete') . " {$s['name']}?") ?></td></tr><?php endforeach ?></tbody></table></div><?php else: echo empty_state('server', t('No card server yet.'), '<button type="button" class="btn primary" data-open="server-form">' . icon('plus') . e(t('Add server')) . '</button>'); endif ?>
 <dialog id="server-form" class="window"><form method="post" action="/servers" class="panel form"><?= csrf_field() ?>

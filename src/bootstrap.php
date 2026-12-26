@@ -1,9 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const PANEL_VERSION = '1.6';
+const PANEL_VERSION = '1.7';
 
-/** Arabic unless the visitor picked English with the language button. */
 function lang(): string
 {
     return PHP_SAPI === 'cli' || ($_COOKIE['lang'] ?? '') === 'en' ? 'en' : 'ar';
@@ -15,7 +14,6 @@ function t(string $text): string
     return lang() === 'ar' ? (($ar ??= require __DIR__ . '/lang/ar.php')[$text] ?? $text) : $text;
 }
 
-/** The currency sign shown next to amounts; Panel sets the code chosen in Settings. */
 function currency(?string $set = null): string
 {
     static $code = 'DZD';
@@ -28,13 +26,12 @@ function money(int $amount): string
     return number_format($amount) . ' ' . currency();
 }
 
-/** Keep Latin words and codes in order inside Arabic text. */
 function bidi(string $text): string
 {
     if (!preg_match('/\p{Arabic}/u', $text)) {
-        return $text;
+        return $text === '' ? '' : "\u{2068}$text\u{2069}";
     }
-    $runs = preg_replace('~[A-Za-z0-9]+(?:[ ._+:/-]+[A-Za-z0-9]+)*~', "\u{2066}\$0\u{2069}", $text);
+    $runs = preg_replace('~[A-Za-z0-9]+(?:[ ._+:/-]+[A-Za-z0-9]+)*\+*~', "\u{2066}\$0\u{2069}", $text);
     return "\u{2068}$runs\u{2069}";
 }
 
@@ -46,7 +43,6 @@ function months_label(int $m): string
     return $m === 1 ? 'شهر واحد' : ($m === 2 ? 'شهران' : ($m === 12 ? 'سنة' : ($m === 24 ? 'سنتان' : $m . ($m <= 10 ? ' أشهر' : ' شهراً'))));
 }
 
-/** Day count with the right plural; $after is for the "ago" form. */
 function days_label(int $n, bool $after = false): string
 {
     if (lang() !== 'ar') {
@@ -56,7 +52,6 @@ function days_label(int $n, bool $after = false): string
     return $n === 1 ? 'يوم واحد' : ($n === 2 ? ($after ? 'يومين' : 'يومان') : $n . ($r >= 3 && $r <= 10 ? ' أيام' : ($r >= 11 ? ' يوماً' : ' يوم')));
 }
 
-/** "2026-12" as a month name, with the names used in Algeria. */
 function month_name(string $ym): string
 {
     $ar = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -64,7 +59,6 @@ function month_name(string $ym): string
     return lang() === 'ar' ? $ar[(int) $date->format('n') - 1] . $date->format(' Y') : $date->format('F Y');
 }
 
-/** Algeria's wilayas by official number (law 26-06: 69 of them). */
 const WILAYAS = [
     1 => 'أدرار', 2 => 'الشلف', 3 => 'الأغواط', 4 => 'أم البواقي', 5 => 'باتنة', 6 => 'بجاية',
     7 => 'بسكرة', 8 => 'بشار', 9 => 'البليدة', 10 => 'البويرة', 11 => 'تمنراست', 12 => 'تبسة',
@@ -107,7 +101,6 @@ function panel_boot(): Panel
         'timezone' => 'Africa/Algiers',
         'oscam' => ['url' => '', 'username' => '', 'password' => ''],
         'security' => ['secure_cookies' => true],
-        'default_group' => '1',
         'ignored_users' => [],
     ], $cfg);
 

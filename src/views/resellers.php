@@ -4,7 +4,7 @@
   <div class="stat"><b><?= number_format((int) array_sum(array_column($rows, 'balance'))) ?></b><span><?= icon('card') ?><?= t('Balances') ?></span></div>
   <div class="stat"><b><?= (int) array_sum(array_column($rows, 'used')) ?></b><span><?= icon('users') ?><?= t('Clients') ?></span></div>
 </div>
-<div class="panel"><table class="stack sellers">
+<div class="panel"><table class="sellers">
   <thead><tr><th><?= t('Seller') ?></th><th><?= t('Balance') ?></th><th><?= t('Clients') ?></th><th><?= t('Last sign-in') ?></th><th><?= t('Actions') ?></th></tr></thead>
   <tbody><?php foreach ($rows as $r): $id = (int) $r['id']; ?><tr>
     <td data-label="<?= t('Seller') ?>"><strong><?= e($r['username']) ?></strong><?php if (!$r['active']): ?> <span class="badge disabled"><?= t('Disabled') ?></span><?php endif ?></td>
@@ -24,7 +24,7 @@
   <h2><?= t('Add reseller') ?></h2>
   <div class="fields">
     <label class="field"><?= t('Username') ?><input type="text" name="username" dir="ltr" required autocapitalize="none"></label>
-    <label class="field"><?= t('Password') ?><input type="password" name="password" dir="ltr" placeholder="10+" required minlength="10" autocomplete="new-password"></label>
+    <label class="field"><?= t('Password') ?><input type="password" name="password" dir="ltr" required minlength="10" autocomplete="new-password"></label>
   </div>
   <div class="form-foot"><button type="button" class="btn" data-close><?= t('Cancel') ?></button><button class="btn primary"><?= t('Add reseller') ?></button></div>
 </form></dialog>

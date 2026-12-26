@@ -1,7 +1,5 @@
 <?php
-/** A list address that keeps the current search, seller and order. */
 $link = fn(array $change) => '/?' . e(http_build_query(array_filter($change + ['owner' => $owner, 'q' => $q, 'state' => $filter, 'sort' => $sort, 'dir' => $dir])));
-/** A sort heading: pressing the chosen one again turns the order around. */
 $by = function (string $key, string $label, string $first = '') use ($link, $sort, $dir): string {
     $on = $sort === $key;
     return '<a class="' . ($on ? 'on' : '') . '" href="' . $link(['sort' => $key, 'dir' => $on ? ($dir === 'desc' ? '' : 'desc') : $first]) . '"><span>'
@@ -24,7 +22,7 @@ $bulk = $may('toggle') || $may('delete');
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= t('Search by name') ?>" aria-label="<?= t('Search by name') ?>" autocomplete="off">
   <?php if (count($owners) > 1): ?><select name="owner" aria-label="<?= t('Seller') ?>" data-autosubmit>
     <option value=""><?= t('All sellers') ?></option>
-    <?php foreach ($owners as $o): ?><option value="<?= (int) $o['id'] ?>"<?= $owner === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['username']) ?> (<?= (int) $o['total'] ?>)</option><?php endforeach ?>
+    <?php foreach ($owners as $o): ?><option value="<?= (int) $o['id'] ?>"<?= $owner === (int) $o['id'] ? ' selected' : '' ?>><?= $o['role'] === 'admin' ? '★ ' : '' ?><?= e($o['username']) ?> (<?= (int) $o['total'] ?>)</option><?php endforeach ?>
   </select><?php endif ?>
   <?php if ($sort !== ''): ?><input type="hidden" name="sort" value="<?= e($sort) ?>"><?php endif ?>
   <?php if ($dir !== ''): ?><input type="hidden" name="dir" value="desc"><?php endif ?>

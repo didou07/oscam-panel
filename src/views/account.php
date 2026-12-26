@@ -4,7 +4,7 @@
   <div class="fields">
     <label class="field"><?= t('Username') ?><input type="text" name="username" dir="ltr" value="<?= e($user['username']) ?>" required autocomplete="username" autocapitalize="none"></label>
     <label class="field"><?= t('Current password') ?><input type="password" name="current" dir="ltr" required></label>
-    <label class="field"><?= t('New password') ?><input type="password" name="new" dir="ltr" placeholder="<?= t('Unchanged') ?>" autocomplete="new-password"></label>
+    <label class="field"><?= t('New password') ?><input type="password" name="new" dir="ltr" autocomplete="new-password"></label>
   </div>
   <div class="form-foot"><button class="btn primary"><?= icon('check') ?><?= t('Save') ?></button></div>
 </form>

@@ -1,4 +1,3 @@
-/* Page enhancements. The add forms (reseller, server) and the small windows need JavaScript. */
 document.addEventListener("submit", function (event) {
   var message = (event.submitter && event.submitter.getAttribute("data-confirm")) || event.target.getAttribute("data-confirm");
   if (message && !window.confirm(message)) {
@@ -10,7 +9,6 @@ document.addEventListener("click", function (event) {
   var button = event.target.closest("[data-fill-password]");
   if (button) {
     var input = document.getElementById(button.getAttribute("data-fill-password"));
-    // eight random digits, easy to type on a receiver
     var digits = "";
     while (digits.length < 8) {
       var n = window.crypto.getRandomValues(new Uint8Array(1))[0];
@@ -21,7 +19,6 @@ document.addEventListener("click", function (event) {
   }
 });
 
-/* search as you type: only the results are replaced, so the field keeps focus */
 (function () {
   var form = document.querySelector("form.search");
   if (!form || !document.getElementById("results")) { return; }
@@ -35,7 +32,6 @@ document.addEventListener("click", function (event) {
     fetch(url, { signal: request.signal, headers: auto === true ? { "X-Auto": "1" } : {} }).then(function (r) { return r.text(); }).then(function (html) {
       var next = new DOMParser().parseFromString(html, "text/html").getElementById("results");
       if (!next) { location.assign(url); return; }
-      // keep the ticks across a refresh; a client that left the list is no longer selected
       var ticked = Array.from(document.querySelectorAll(".pick:checked"), function (box) { return box.value; });
       next.querySelectorAll(".pick").forEach(function (box) { box.checked = ticked.indexOf(box.value) >= 0; });
       document.getElementById("results").replaceWith(next);
@@ -53,7 +49,6 @@ document.addEventListener("click", function (event) {
   form.addEventListener("change", function () { clearTimeout(timer); timer = setTimeout(search, 50); });
 })();
 
-/* two-factor QR code, drawn in the browser so the secret is never sent elsewhere */
 var qrBox = document.querySelector("[data-qr]");
 if (qrBox && window.qrcode) {
   var qr = window.qrcode(0, "M");
@@ -65,11 +60,9 @@ if (qrBox && window.qrcode) {
 setTimeout(function () {
   document.querySelectorAll(".flash.ok").forEach(function (m) { m.style.opacity = 0; setTimeout(function () { m.remove(); }, 400); });
 }, 4000);
-/* show that a button was pressed and block double sends */
 document.addEventListener("submit", function (event) {
   if (!event.defaultPrevented && event.submitter && !event.target.matches(".search")) { event.submitter.classList.add("busy"); }
 });
-/* a new client's duration sets the date; typing a date leaves no duration chosen */
 document.addEventListener("change", function (event) {
   var form = event.target.closest("form");
   if (event.target.name === "term") { form.querySelector("input[name=expire_date]").value = event.target.getAttribute("data-until"); }
@@ -77,7 +70,6 @@ document.addEventListener("change", function (event) {
     form.querySelectorAll("input[name=term]").forEach(function (t) { t.checked = t.getAttribute("data-until") === event.target.value; });
   }
 });
-/* quick expiry buttons: from the expiry date or from today, whichever is later; 0 = unlimited */
 document.addEventListener("click", function (event) {
   var button = event.target.closest("[data-add-months]");
   if (!button) { return; }
@@ -90,7 +82,6 @@ document.addEventListener("click", function (event) {
   var day = date.getUTCDate();
   date.setUTCDate(1);
   date.setUTCMonth(date.getUTCMonth() + months);
-  /* 31 January + 1 month = the last day of February, not early March */
   var last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
   date.setUTCDate(Math.min(day, last));
   input.valueAsNumber = date.getTime();
@@ -103,7 +94,6 @@ document.addEventListener("click", function (event) {
   if (document.execCommand("copy")) { button.textContent = L("Copied", "تم النسخ"); }
 });
 
-/* small windows: add and edit forms open over the current page; without this script the links still work */
 (function () {
   function show(box) {
     document.body.appendChild(box);
@@ -146,7 +136,6 @@ document.addEventListener("click", function (event) {
       show(box);
     }).catch(function () { location.assign(url); });
   }
-  /* a tap on the dark area closes the window; a drag that only ends there does not */
   var pressed;
   document.addEventListener("pointerdown", function (event) { pressed = event.target; });
   document.addEventListener("click", function (event) {
@@ -160,7 +149,6 @@ document.addEventListener("click", function (event) {
     if (link) { event.preventDefault(); load(link.getAttribute("href"), link.getAttribute("data-window")); }
   });
 })();
-/* Money summary: follows the ticked packages and the chosen duration. The server checks everything again. */
 function money(n) { return n.toLocaleString("en-US") + " " + document.body.dataset.currency; }
 
 function refreshSummary(form) {
@@ -194,16 +182,15 @@ function refreshSummary(form) {
   }
 }
 
-/* new prices for the durations after the packages changed */
 function refreshPlans(form, groups) {
   var summary = form.querySelector("[data-summary]");
   if (!summary || !summary.hasAttribute("data-balance")) { return; }
   var prices = JSON.parse(form.querySelector("[data-prices]").getAttribute("data-prices"));
   var balance = Number(summary.getAttribute("data-balance"));
   var bundles = JSON.parse(form.querySelector("[data-bundles]").getAttribute("data-bundles"));
-  // same rule as Billing::total: the cheapest mix of bundles and single prices
   var only = form.querySelector("[data-only]").getAttribute("data-only") === "1";
   var total = function (list, months, strict) {
+    var all = list.map(Number);
     var best = function (left, i) {
       if (i === bundles.length) {
         if (strict && only && left.length) { return null; }
@@ -213,18 +200,18 @@ function refreshPlans(form, groups) {
         }, 0);
       }
       var b = bundles[i], result = best(left, i + 1);
-      if (b.price[months] !== undefined && b.groups.every(function (g) { return left.indexOf(g) >= 0; })) {
+      if (b.price[months] !== undefined && b.groups.every(function (g) { return all.indexOf(g) >= 0; })
+          && b.groups.some(function (g) { return left.indexOf(g) >= 0; })) {
         var rest = best(left.filter(function (g) { return b.groups.indexOf(g) < 0; }), i + 1);
         if (rest !== null && (result === null || rest + b.price[months] < result)) { result = rest + b.price[months]; }
       }
       return result;
     };
-    return best(list.map(Number), 0);
+    return best(all, 0);
   };
   var radios = Array.from(form.querySelectorAll("input[name=months]"));
-  // renewal: packages added to days already paid cost the difference (same rule as the server)
   var box = form.querySelector("[data-current]");
-  var current = box ? box.getAttribute("data-current").split(",") : [];
+  var current = box ? box.getAttribute("data-current").split(",").filter(Boolean) : [];
   var days = box ? Number(box.getAttribute("data-days")) : 0;
   var upgrade = function (months) {
     var added = groups.filter(function (g) { return current.indexOf(g) < 0; });
@@ -232,11 +219,9 @@ function refreshPlans(form, groups) {
     var gap = Math.max(0, total(groups, months, false) - total(current, months, false));
     return Math.ceil(gap * days * 12 / (months * 365));
   };
-  // the package form lists only new packages, so the owned ones are added back
   if (form.hasAttribute("data-add-package") && groups.length) { groups = current.concat(groups); }
   radios.forEach(function (radio) {
     if (radio.hasAttribute("data-upgrade")) {
-      // offered only when a package is added: the rate is the shortest duration that sells them all
       var own = radio.getAttribute("data-months");
       var rate = (own ? own.split(",") : radios.map(function (r) { return r.value; })).map(Number).filter(function (m) {
         return m && total(groups, m, true) !== null;
@@ -279,30 +264,47 @@ function refreshPlans(form, groups) {
   }
 }
 
+/* keeps package and bundle ticks in agreement */
+function syncPacks(form, changed) {
+  var boxes = Array.from(form.querySelectorAll("input[name='groups[]']"));
+  var packs = Array.from(form.querySelectorAll("[data-bundle]"));
+  var members = function (pack) { return pack.getAttribute("data-bundle").split(","); };
+  var within = function (a, b) { return a.every(function (g) { return b.indexOf(g) >= 0; }); };
+  if (changed.hasAttribute("data-bundle")) {
+    var mine = members(changed);
+    // keep overlapping bundles
+    var keep = [];
+    packs.forEach(function (p) {
+      if (p !== changed && p.checked && !within(members(p), mine) && !within(mine, members(p))) { keep = keep.concat(members(p)); }
+    });
+    boxes.forEach(function (b) {
+      if (mine.indexOf(b.value) >= 0) { b.checked = changed.checked || keep.indexOf(b.value) >= 0; }
+    });
+  }
+  // renewal can drop current packages
+  var box = form.hasAttribute("data-add-package") && form.querySelector("[data-current]");
+  var held = box ? box.getAttribute("data-current").split(",") : [];
+  boxes.forEach(function (b) { if (b.checked) { held.push(b.value); } });
+  var full = packs.filter(function (p) { return within(members(p), held); });
+  packs.forEach(function (p) { p.checked = full.indexOf(p) >= 0; });
+  // unpriced packages need a ticked bundle
+  boxes.forEach(function (b) {
+    if (b.hasAttribute("data-packonly") && !full.some(function (p) { return members(p).indexOf(b.value) >= 0; })) { b.checked = false; }
+  });
+}
+
 document.addEventListener("change", function (event) {
   var form = event.target.closest("form");
   if (event.target.matches("[data-bundle], input[name='groups[]']")) {
-    var boxes = Array.from(form.querySelectorAll("input[name='groups[]']"));
-    if (event.target.matches("[data-bundle]")) {
-      var members = event.target.getAttribute("data-bundle").split(",");
-      boxes.forEach(function (b) { if (members.indexOf(b.value) >= 0) { b.checked = event.target.checked; } });
-      if (boxes.length) { boxes[0].dispatchEvent(new Event("change", { bubbles: true })); }
-      return;
-    }
-    form.querySelectorAll("[data-bundle]").forEach(function (pack) {
-      pack.checked = pack.getAttribute("data-bundle").split(",").every(function (g) {
-        return boxes.some(function (b) { return b.value === g && b.checked; }) || (form.querySelector("[data-current]") || form).getAttribute("data-current")?.split(",").indexOf(g) >= 0;
-      });
-    });
+    syncPacks(form, event.target);
+    refreshPlans(form, Array.from(form.querySelectorAll("input[name='groups[]']:checked"), function (box) { return box.value; }));
+    refreshSummary(form);
+    return;
   }
   if (event.target.matches("[data-autosubmit]")) { if (!form.matches(".list-search")) { form.requestSubmit(); } return; }
-  if (event.target.matches("input[name='groups[]']")) {
-    refreshPlans(form, Array.from(form.querySelectorAll("input[name='groups[]']:checked"), function (box) { return box.value; }));
-  }
-  if (event.target.matches("input[name='groups[]'], input[name=months]")) { refreshSummary(form); }
+  if (event.target.matches("input[name=months]")) { refreshSummary(form); }
 });
 function L(en, ar) { return document.documentElement.lang === "ar" ? ar : en; }
-/* wide screens have room: show the folded sections */
 if (window.matchMedia("(min-width: 901px)").matches) {
   document.querySelectorAll("details.fold").forEach(function (d) { d.open = true; });
 }
@@ -313,10 +315,9 @@ document.addEventListener("click", function (event) {
   document.cookie = "lang=" + button.getAttribute("data-lang") + "; path=/; max-age=31536000; samesite=lax";
   location.reload();
 });
-/* prices page: every press adds one more empty bundle */
 document.addEventListener("click", function (event) {
   var drop = event.target.closest("[data-drop-bundle]");
-  if (drop) { drop.closest(".pcard").remove(); return; }
+  if (drop) { drop.closest(".prow").remove(); return; }
   if (!event.target.closest("[data-add-bundle]")) { return; }
   var list = document.getElementById("bundle-list");
   var next = Number(list.getAttribute("data-next"));
@@ -325,7 +326,6 @@ document.addEventListener("click", function (event) {
   list.lastElementChild.querySelector("input").focus();
 });
 
-// "Edit username" needs "Edit password": keep the two permission boxes in step
 document.addEventListener('change', (e) => {
   const box = e.target;
   if (box.name !== 'perms[]') return;
@@ -334,7 +334,6 @@ document.addEventListener('change', (e) => {
   if (box.value === 'edit' && !box.checked) other('rename').checked = false;
 });
 
-/* ticking several clients: the action bar shows while at least one is ticked */
 function refreshPicked() {
   var bar = document.getElementById("bulk");
   if (!bar) { return; }
@@ -358,7 +357,6 @@ document.addEventListener("change", function (event) {
 /* the browser may restore ticks after "back" */
 window.addEventListener("pageshow", refreshPicked);
 
-/* while an update installs: ask every few seconds, and reload once the panel answers that it is done */
 if (document.querySelector("[data-waiting]")) {
   setInterval(function () {
     fetch(location.href, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
@@ -367,7 +365,6 @@ if (document.querySelector("[data-waiting]")) {
   }, 5000);
 }
 
-/* install as an app: register the worker and show a button when the browser allows it */
 (function () {
   if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(function () {}); }
   window.addEventListener("beforeinstallprompt", function (event) {
