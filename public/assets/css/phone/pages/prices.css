@@ -1,0 +1,179 @@
+/* prices page - phone (760px and narrower) */
+.default-submit{
+  position:absolute;
+  width:0;
+  height:0;
+  padding:0;
+  border:0;
+  opacity:0;
+}
+.content>.form:has(.ptable){
+  max-width:1100px;
+}
+.pricing>.part:first-of-type>.block>.choices{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(72px,1fr));
+}
+.pricing>.part:first-of-type>.block>.choices span{
+  min-width:0;
+  padding:2px;
+}
+.pricing{
+  width:100%;
+  max-width:760px;
+  margin-inline:auto;
+}
+.pricing h3{
+  margin:0;
+  padding:8px 14px;
+  background:var(--soft);
+  border-block:1px solid var(--border);
+  text-align:start;
+  font-size:.9rem;
+}
+.pricing>.part:first-of-type>h3{
+  border-top:0;
+}
+.ptable{
+  --n:4;
+}
+.ptable.n1{
+  --n:1;
+}
+.ptable.n2{
+  --n:2;
+}
+.ptable.n3{
+  --n:3;
+}
+.prow>:first-child{
+  border-inline-start:0;
+}
+.prow .span2{
+  grid-column:span 2;
+}
+.prow input:not([type=checkbox]){
+  height:32px;
+  width:100%;
+  text-align:center;
+}
+.prow .pcell>input[type=number]:not([type=hidden]){
+  max-width:96px;
+  font-weight:700;
+}
+.pgrp>b{
+  min-width:22px;
+  text-align:center;
+}
+.ptable:has(>#bundle-list:empty){
+  display:none;
+}
+.padd{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+}
+.prow{
+  display:grid;
+  border-bottom:1px solid var(--border);
+  grid-template-columns:46px minmax(0,1.5fr) repeat(var(--n),minmax(0,1fr)) 32px;
+}
+.prow>*{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  border-inline-start:1px solid var(--border);
+  padding:4px 2px;
+  gap:0;
+}
+.prow input[type=number]:not([type=hidden]),
+.prow input[type=text]:not([type=hidden]){
+  padding:0 2px;
+  font-size:13px!important;
+  border-radius:5px;
+}
+.phead{
+  background:var(--soft);
+  color:var(--muted);
+  font-weight:700;
+  text-align:center;
+  font-size:.62rem;
+}
+.phead>*{
+  white-space:nowrap;
+  overflow:hidden;
+}
+.pdel>.btn{
+  flex:none;
+  background:none;
+  border-color:transparent;
+  box-shadow:none;
+  color:var(--err);
+  width:28px;
+  min-height:28px;
+  padding:0;
+}
+.bundle>.members{
+  grid-column:1/-1;
+  order:2;
+  justify-content:center;
+  border-inline-start:0;
+  border-top:1px solid var(--border);
+  padding:6px;
+}
+.prow input[type=number]{
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+.prow input::-webkit-inner-spin-button,
+.prow input::-webkit-outer-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+@media (max-width:360px){
+.prow{
+  grid-template-columns:30px minmax(0,1.2fr) repeat(var(--n),minmax(0,1fr)) 28px;
+}
+.prow input[type=number]:not([type=hidden]),
+.prow input[type=text]:not([type=hidden]){
+  font-size:11px!important;
+  padding:0;
+  letter-spacing:-.02em;
+}
+.prow>*{
+  padding-inline:1px;
+}
+.phead .pgrp{
+  font-size:.5rem;
+}
+.pdel>.btn{
+  width:25px;
+}
+}
+.padd input[type=number]:not([type=hidden]),
+.padd .btn.small{
+  box-sizing:border-box;
+  height:34px;
+  min-height:34px;
+}
+.padd input[type=number]:not([type=hidden]){
+  width:58px;
+}
+.pricing .bundle>.members{
+  gap:8px;
+}
+.ptable .prow{
+  grid-template-columns:36px minmax(0,2fr) repeat(var(--n),minmax(0,1fr)) 28px;
+}
+.ptable .prow .pname input[type=text]{
+  font-size:12px!important;
+  padding:0;
+  letter-spacing:-.01em;
+}
+.ptable .prow.phead>.pgrp{
+  font-size:.48rem;
+  padding-inline:0;
+}

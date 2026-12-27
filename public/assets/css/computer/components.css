@@ -1,0 +1,265 @@
+/* Buttons, cards and small shared pieces - computer (wider than 760px) */
+a{
+  color:var(--accent);
+  text-decoration:none;
+}
+h1{
+  margin:0;
+  font-size:1.15rem;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+h2{
+  margin:0;
+  padding:9px 14px;
+  font-size:.92rem;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+  background:var(--soft);
+}
+h3{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  padding:8px 14px;
+  font-size:.86rem;
+  background:var(--soft);
+  border-block:1px solid var(--border);
+}
+p{
+  margin:4px 0;
+}
+small{
+  display:block;
+  color:var(--muted);
+  font-size:.8rem;
+  font-weight:400;
+}
+code,
+pre{
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:.9em;
+}
+pre{
+  margin:8px 0 0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+.ic{
+  width:18px;
+  height:18px;
+  flex:none;
+}
+[dir=rtl] .ic-back{
+  transform:scaleX(-1);
+}
+.lb{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  font-style:normal;
+}
+.lb .ic{
+  width:1.1em;
+  height:1.1em;
+  color:var(--accent);
+}
+.plus{
+  color:var(--ok);
+}
+.minus{
+  color:var(--err);
+}
+:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:1px;
+}
+button,
+.btn,
+summary{
+  -webkit-user-select:none;
+  user-select:none;
+  caret-color:transparent;
+}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--shadow);
+  font:inherit;
+  white-space:nowrap;
+  cursor:pointer;
+  border-radius:var(--round);
+  min-height:28px;
+  padding:0 14px;
+  border:1px solid var(--edge);
+  font-weight:400;
+}
+.btn:hover{
+  background:var(--soft);
+}
+.btn.primary{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:var(--on-primary);
+  font-weight:700;
+}
+.btn.danger{
+  color:var(--err);
+}
+.btn.primary .lb .ic,
+.btn.danger .lb .ic{
+  color:inherit;
+}
+.btn.small{
+  min-height:30px;
+  padding:0 10px;
+  gap:4px;
+  font-size:.78rem;
+}
+.btn.small .ic{
+  width:14px;
+  height:14px;
+}
+.btn.icon{
+  width:var(--control);
+  padding:0;
+  flex:none;
+}
+.btn:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+.btn.busy{
+  opacity:.6;
+  pointer-events:none;
+}
+.badge{
+  display:inline-block;
+  padding:1px 9px;
+  background:var(--off-soft);
+  color:var(--muted);
+  font-size:.74rem;
+  font-weight:700;
+  white-space:nowrap;
+  border-radius:2px;
+}
+.badge.pending{
+  background:var(--warn-soft);
+  color:var(--warn);
+}
+[data-theme=light] .in-dark,
+[data-theme=dark] .in-light{
+  display:none;
+}
+.btn.icon.danger{
+  background:var(--err-soft);
+  border-color:transparent;
+}
+.panel.empty>.ic{
+  width:40px;
+  height:40px;
+  color:var(--muted);
+  opacity:.6;
+}
+.panel.empty p{
+  margin:0;
+}
+.tags{
+  display:inline-flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px;
+  max-width:100%;
+  font-style:normal;
+  vertical-align:middle;
+}
+.tags bdi{
+  padding:0 8px;
+  border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+  border-radius:6px;
+  background:var(--accent-soft);
+  color:var(--accent);
+  font-size:.76rem;
+  font-weight:700;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.install-app{
+  position:fixed;
+  inset-inline-end:12px;
+  bottom:calc(80px + env(safe-area-inset-bottom,0px));
+  z-index:20;
+}
+.cards>*{
+  width:100%;
+  max-width:none;
+  margin:0;
+  flex:none;
+}
+#results,
+.cards{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:var(--gap);
+}
+.panel{
+  margin:0;
+  box-shadow:var(--shadow);
+  overflow:clip;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--soft);
+}
+.panel.narrow{
+  max-width:none;
+  margin:0;
+}
+.panel>h2,
+.panel h2{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  border:0;
+  color:var(--text);
+  font-weight:700;
+  text-align:center;
+  background:var(--head);
+  border-bottom:1px solid var(--line);
+  min-height:28px;
+  padding:4px 8px;
+  font-size:.8rem;
+}
+.panel.empty{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  padding:48px 16px;
+}
+.panel.empty .ic{
+  width:28px;
+  height:28px;
+}
+summary{
+  margin-top:6px;
+  cursor:pointer;
+  color:var(--accent);
+  margin:0;
+  text-align:center;
+}
+.content>.panel.narrow,
+.content>.cards{
+  max-width:var(--form-w);
+  margin:0 auto;
+}

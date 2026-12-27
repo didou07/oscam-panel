@@ -1,0 +1,20 @@
+/* Fonts, colours, themes - phone (760px and narrower) */
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:.88rem/1.5 Jakarta,PlexArabic,system-ui,"Segoe UI",Tahoma,sans-serif;
+  font-size:.85rem;
+}
+:root{
+  --control:38px;
+  --gap:12px;
+}
+html{
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}

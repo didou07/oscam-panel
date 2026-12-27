@@ -1,0 +1,35 @@
+/* audit page - computer (wider than 760px) */
+.log-tabs{
+  display:flex;
+  justify-content:center;
+  gap:4px;
+  border-bottom:0;
+}
+.log-tabs .btn{
+  border:0;
+  background:none;
+  box-shadow:none;
+  min-height:24px;
+  padding:0 8px;
+  margin-bottom:0;
+  border-bottom:0;
+  font-weight:400;
+  font-size:.9rem;
+  color:var(--text);
+  border-radius:var(--round);
+}
+.log-tabs .btn.on{
+  border-bottom-color:var(--primary);
+  background:var(--pick);
+  color:var(--text);
+}
+.log-tabs .btn:hover{
+  color:var(--text);
+  background:var(--pick);
+}
+.log-tabs .btn.on,
+.log-tabs .btn.on:hover{
+  border-radius:var(--radius);
+  background:var(--primary);
+  color:var(--on-primary);
+}

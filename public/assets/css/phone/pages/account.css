@@ -1,0 +1,13 @@
+/* account page - phone (760px and narrower) */
+.qr{
+  max-width:180px;
+  margin:0 auto 10px;
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:#fff;
+}
+.qr svg{
+  display:block;
+  width:100%;
+  height:auto;
+}

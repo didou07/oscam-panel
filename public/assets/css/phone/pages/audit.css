@@ -1,0 +1,30 @@
+/* audit page - phone (760px and narrower) */
+
+.log-tabs .btn.on{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:var(--on-primary);
+}
+.feed li.quiet{
+  --tone:var(--muted);
+}
+@media (max-width:420px){
+.log-tabs .btn{
+  flex:1 1 30%;
+  padding:0 6px;
+}
+}
+.log-tabs{
+  display:flex;
+  justify-content:center;
+  margin-bottom:var(--gap);
+  flex-wrap:nowrap;
+  gap:3px;
+}
+.log-tabs .btn{
+  min-height:32px;
+  flex:1 1 0;
+  min-width:0;
+  padding:0 2px;
+  font-size:.72rem;
+}

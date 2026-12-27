@@ -1,0 +1,77 @@
+/* Fonts, colours, themes - all screens */
+@font-face{font-family:Jakarta;src:url(../font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:PlexArabic;src:url(../ibm-plex-sans-arabic-arabic-400-normal.woff2) format("woff2");font-weight:200 500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:PlexArabic;src:url(../ibm-plex-sans-arabic-arabic-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:PlexArabic;src:url(../ibm-plex-sans-arabic-arabic-700-normal.woff2) format("woff2");font-weight:700 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}
+[hidden]{
+  display:none!important;
+}
+@media (prefers-reduced-motion:reduce){
+*{
+  transition:none!important;
+}
+}
+:root{
+  color-scheme:light;
+  --text:#182433;
+  --accent:#066fd1;
+  --accent-soft:#e6f1fb;
+  --primary:#066fd1;
+  --on-primary:#fff;
+  --ok:#23803a;
+  --ok-soft:#eaf7ec;
+  --warn:#9a5b00;
+  --warn-soft:#fdf2e0;
+  --err:#c22f2f;
+  --err-soft:#fbeaea;
+  --control:36px;
+  --field:280px;
+  --form:560px;
+  --form-split:860px;
+  --page:1240px;
+  --radius:8px;
+  --bg:#e7ebf0;
+  --surface:#fff;
+  --soft:#edf0f4;
+  --border:#d3d9e1;
+  --edge:#bac3ce;
+  --muted:#465466;
+  --off-soft:#dde1e7;
+  --shadow:0 1px 4px rgba(24,36,51,.10);
+  --gap:14px;
+  --alt:#f3f6f9;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --text:#f1f3f5;
+  --accent:#6cb2ff;
+  --primary:#2f81f7;
+  --on-primary:#fff;
+  --accent-soft:#163055;
+  --ok:#5fd078;
+  --ok-soft:#18281d;
+  --warn:#f5b54a;
+  --warn-soft:#332813;
+  --err:#f27878;
+  --err-soft:#381c1d;
+  --bg:#0d0e10;
+  --surface:#1b1d20;
+  --soft:#24262b;
+  --border:#34383f;
+  --edge:#41464e;
+  --muted:#b9c0ca;
+  --off-soft:#353941;
+  --shadow:none;
+  --alt:#22252a;
+}
+/* dark: blue frame and background, gold text on selected buttons and package tags */
+:root[data-theme=dark] :is(.choices input:checked+span,.plans input:checked+span,.tags bdi,.checks.perms label:has(:checked),.stat.picked,.stat.picked *,.content .stat.picked,.content .stat.picked *,.nav a.active,.tabbar>a.active){
+  color:#e9b94e;
+}
+
+.page-head h1>.ic{
+  width:1.05em;
+  height:1.05em;
+  vertical-align:-.15em;
+  margin-inline-end:6px;
+}

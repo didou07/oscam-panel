@@ -1,0 +1,61 @@
+/* login page - computer (wider than 760px) */
+.login .fields>.field.field{
+  flex:none;
+}
+.login .brand small{
+  display:inline;
+}
+.login{
+  display:grid;
+  place-items:center;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:16px;
+}
+.login .btn.primary{
+  width:100%;
+}
+.login .panel{
+  width:100%;
+  max-width:360px;
+  padding:28px;
+  border:1px solid var(--head);
+}
+.login .fields{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:14px;
+  padding:0;
+}
+.login .fields>*{
+  max-width:none;
+  border:0;
+}
+.login .fields>.field,
+.login .fields>.check{
+  display:flex;
+  min-height:0;
+}
+.login .fields>.field{
+  flex-direction:column;
+  gap:6px;
+}
+.login .fields>.check{
+  flex-direction:row;
+  justify-content:center;
+  gap:8px;
+}
+.login .fields>.field::before,
+.login .fields>.check::before{
+  display:none;
+}
+.login .fields .field>input:not([type=checkbox]){
+  width:100%;
+  max-width:none;
+  margin:0;
+}
+.login .brand{
+  justify-content:center;
+  margin:0 0 20px;
+}

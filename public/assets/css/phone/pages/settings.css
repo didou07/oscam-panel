@@ -1,0 +1,16 @@
+/* settings page - phone (760px and narrower) */
+.save-bar{
+  grid-column:1/-1;
+  display:flex;
+  justify-content:center;
+}
+.save-bar .btn{
+  min-width:220px;
+}
+#settings+.cards,
+#settings+.cards+.save-bar{
+  margin-top:14px;
+}
+#settings+.cards{
+  justify-content:center;
+}

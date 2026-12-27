@@ -1,0 +1,10 @@
+/* settings page - computer (wider than 760px) */
+.save-bar .btn{
+  flex:none;
+  min-width:120px;
+  max-width:none;
+}
+.save-bar{
+  display:flex;
+  justify-content:center;
+}

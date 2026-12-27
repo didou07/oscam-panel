@@ -1,0 +1,56 @@
+/* client-form page - phone (760px and narrower) */
+.content>.new-client{
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  overflow:visible;
+  gap:var(--gap);
+}
+.new-client>.col{
+  display:flex;
+  flex-direction:column;
+  gap:var(--gap);
+  box-shadow:none;
+}
+.new-client .sec,
+.new-client>.form-foot{
+  background:var(--surface);
+  border:1px solid var(--edge,var(--border));
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.new-client .sec h3{
+  margin:0;
+  padding:8px 14px;
+  background:var(--accent-soft);
+  border-bottom:1px solid var(--border);
+  font-size:.9rem;
+  text-align:center;
+}
+.new-client .sec>.block+.block,
+.new-client .sec>.fields+.block{
+  border:0;
+}
+dialog.window>.new-client{
+  gap:10px;
+  background:var(--bg);
+}
+dialog.window>.new-client>.form-foot{
+  border-radius:0;
+  border-width:1px 0 0;
+}
+dialog.window>.new-client>.col{
+  gap:10px;
+  padding-inline:10px;
+}
+.new-client .choices.terms span{
+  padding-inline:4px;
+  font-size:.8rem;
+  white-space:nowrap;
+}
+.new-client .choices.picks.packs small{
+  flex-basis:100%;
+  text-align:end;
+}

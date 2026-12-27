@@ -1,0 +1,9 @@
+/* resellers page - phone (760px and narrower) */
+.sellers .ph .ic{
+  width:15px;
+  height:15px;
+}
+.sellers .ph{
+  color:var(--muted);
+  display:none;
+}

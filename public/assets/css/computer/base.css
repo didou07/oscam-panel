@@ -1,0 +1,44 @@
+/* Fonts, colours, themes - computer (wider than 760px) */
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+html{
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+:root{
+  --gap:16px;
+  --pad:20px;
+  --w:1200px;
+  --radius:10px;
+  --round:8px;
+  --shadow:none;
+  --lab:36%;
+  --box:360px;
+  --bg:#f4f6f9;
+  --soft:#fff;
+  --head:#eef0f2;
+  --line:#e1e7ef;
+  --pick:#f1f3f5;
+  --edge:#c5cedb;
+  --form-w:960px;
+  --control:30px;
+}
+:root[data-theme=dark]{
+  --shadow:none;
+  --bg:#0f1216;
+  --soft:#181c22;
+  --head:#23262b;
+  --line:#2a323d;
+  --pick:#272b31;
+  --edge:#424c5a;
+  --surface:#181c22;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:.88rem/1.5 Jakarta,PlexArabic,system-ui,"Segoe UI",Tahoma,sans-serif;
+  font-size:.82rem;
+}

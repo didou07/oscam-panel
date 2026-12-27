@@ -1,0 +1,90 @@
+/* balance page - computer (wider than 760px) */
+.pricelist .pl-members>td{
+  font-weight:400;
+}
+.moves .ok .m-sum b{
+  color:var(--ok);
+}
+.moves .err .m-sum b{
+  color:var(--err);
+}
+.moves .ok .m-op{
+  color:var(--ok);
+}
+.moves.events .ok .m-op{
+  color:var(--ok);
+}
+.moves.events .warn .m-op{
+  color:var(--warn);
+}
+.moves.events .err .m-op{
+  color:var(--err);
+}
+.moves tr.move{
+  --tone:var(--accent);
+}
+.moves tr.move.ok{
+  --tone:var(--ok);
+}
+.moves tr.move.warn{
+  --tone:var(--warn);
+}
+.moves tr.move.err{
+  --tone:var(--err);
+}
+.side>*{
+  width:100%;
+  max-width:none;
+  margin:0;
+  flex:none;
+}
+.side{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:var(--gap);
+}
+.content table.moves tr.day>th{
+  text-align:center;
+  color:var(--text);
+}
+.content table.moves tr.move>td:first-child{
+  border-inline-start:3px solid var(--tone,var(--edge));
+}
+.moves tr.ok{
+  --tone:var(--ok);
+}
+.moves tr.warn{
+  --tone:var(--warn);
+}
+.moves tr.err{
+  --tone:var(--err);
+}
+.totals{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 28px;
+  margin:0;
+  border:0;
+  background:var(--soft);
+  padding:6px;
+  border-bottom:1px solid var(--line);
+}
+
+.summary-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:4px 14px;
+  padding:8px 12px;
+}
+.summary-row>.totals,
+.summary-row>.toolbar{
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  box-shadow:none;
+}

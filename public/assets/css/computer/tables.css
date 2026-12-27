@@ -1,0 +1,223 @@
+/* Data tables, filters and counters - computer (wider than 760px) */
+.stat,
+th{
+  -webkit-user-select:none;
+  user-select:none;
+  caret-color:transparent;
+}
+.stat span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.stat span .ic{
+  width:14px;
+  height:14px;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,
+td{
+  padding:7px 8px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+  vertical-align:middle;
+  overflow-wrap:anywhere;
+}
+th{
+  background:var(--soft);
+  color:var(--muted);
+  font-size:.75rem;
+  font-weight:700;
+}
+tbody tr:last-child td{
+  border-bottom:0;
+}
+.c-act .btn{
+  flex:none;
+}
+.stat.online b{
+  color:var(--ok);
+}
+.stat.expired b{
+  color:var(--err);
+}
+.stat.active,
+.stat.online{
+  border-top-color:var(--ok);
+}
+.stat.expired{
+  border-top-color:var(--err);
+}
+.stat.picked{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+.c-act form:has(.danger),
+td.actions form:has(.danger){
+  margin-inline-start:14px;
+}
+.content .c-act .btn.icon.icon,
+.content td.actions .btn.icon.icon{
+  box-shadow:none;
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text);
+  width:24px;
+  min-height:24px;
+  height:24px;
+  border-radius:4px;
+}
+.content .c-act .btn.icon.icon:hover,
+.content td.actions .btn.icon.icon:hover{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+.content .c-act .btn.danger.icon.icon,
+.content td.actions .btn.danger.icon.icon{
+  background:#a00;
+  border-color:transparent;
+  color:#fff;
+}
+.content .c-act .btn.danger.icon.icon:hover,
+.content td.actions .btn.danger.icon.icon:hover{
+  background:#e00;
+  color:#fff;
+}
+.moves.events .quiet .m-op{
+  color:inherit;
+}
+.moves tr.move.quiet{
+  --tone:var(--muted);
+}
+.panel:has(>table),
+.panel.feed{
+  overflow-x:auto;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:transparent;
+}
+.content table th,
+.content table td{
+  text-align:center;
+  vertical-align:middle;
+  padding:5px 8px;
+  border:1px solid var(--line);
+  background-color:var(--soft);
+}
+.content table tr>:first-child{
+  border-inline-start:0;
+}
+.content table tr>:last-child{
+  border-inline-end:0;
+}
+.content table tbody tr:hover>td{
+  background-color:var(--pick);
+}
+.content table thead tr:first-child>*{
+  border-top:0;
+}
+.content table th{
+  font-weight:700;
+  background:var(--head);
+  color:var(--text);
+  font-size:.76rem;
+}
+.content table tbody tr:last-child>td{
+  border-bottom:0;
+}
+.c-act>div{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+}
+.c-act form,
+td.actions form{
+  display:inline-flex;
+  margin:0;
+}
+.c-act .btn,
+td.actions .btn.icon{
+  border-color:transparent;
+  background:none;
+  box-shadow:none;
+}
+.c-act .btn:hover{
+  background:var(--soft);
+  border-color:var(--border);
+}
+.toolbar,
+.search{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:0;
+}
+.panel>.toolbar{
+  padding:6px;
+  border-bottom:1px solid var(--line);
+  background:var(--head);
+}
+.panel.feed>form.toolbar+*{
+  border-top:0;
+}
+.content .stats{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  margin:0;
+  gap:6px;
+}
+.content .stat span{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.content .stat{
+  display:flex;
+  justify-content:center;
+  text-align:center;
+  align-items:center;
+  box-shadow:var(--shadow);
+  flex-direction:row;
+  gap:8px;
+  padding:5px 10px;
+  border:1px solid var(--border);
+  border-top-width:2px;
+  border-radius:var(--radius);
+  background:var(--surface);
+}
+.content .stat.active,
+.content .stat.online{
+  border-top-color:var(--ok);
+}
+.content .stat.expired{
+  border-top-color:var(--err);
+}
+.content .stat:hover{
+  border-color:var(--accent);
+}
+.content .stat b{
+  line-height:1.2;
+  font-size:.95rem;
+}
+.content .stat.picked{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+.content .c-act .btn .ic,
+.content td.actions .btn .ic{
+  color:inherit;
+}
+
+.users .c-act .ghost{
+  visibility:hidden;
+}

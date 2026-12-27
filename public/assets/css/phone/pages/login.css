@@ -1,0 +1,34 @@
+/* login page - phone (760px and narrower) */
+.login{
+  display:grid;
+  place-items:center;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:16px;
+}
+.login .panel{
+  width:100%;
+  max-width:340px;
+  padding:20px;
+}
+.login .brand{
+  justify-content:center;
+  margin:0 0 16px;
+  font-size:.95rem;
+}
+.login .fields{
+  flex-direction:column;
+  align-items:center;
+  padding:0;
+}
+.login .fields>*{
+  flex:none;
+  width:100%;
+  max-width:var(--field);
+}
+.login .fields>.field.field{
+  flex:none;
+}
+.login .brand small{
+  display:inline;
+}

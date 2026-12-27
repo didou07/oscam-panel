@@ -1,0 +1,409 @@
+/* clients page - phone (760px and narrower) */
+.content>#results:has(.users)>.stats{
+  max-width:none;
+}
+.sort-bar a{
+  color:var(--muted);
+  font-weight:700;
+}
+.sort-bar a.on{
+  color:var(--accent);
+  text-decoration:underline;
+}
+.c-exp{
+  white-space:nowrap;
+}
+.c-exp.soon{
+  color:var(--warn);
+  font-weight:700;
+}
+.c-exp.past{
+  color:var(--err);
+  font-weight:700;
+}
+.pages{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+}
+.users th,
+.users td{
+  padding:7px 5px;
+}
+.users tr.online td{
+  background:var(--ok-soft);
+}
+.users tr.connected td{
+  background:var(--warn-soft);
+}
+.users tr.expired td{
+  background:var(--err-soft);
+}
+.users tr.disabled td{
+  opacity:.7;
+}
+.users th a{
+  color:inherit;
+  text-decoration:underline dotted;
+}
+.users tr.online .c-status{
+  color:var(--ok);
+}
+.users tr.connected .c-status{
+  color:var(--warn);
+}
+.users tr.expired .c-status{
+  color:var(--err);
+}
+.users,
+.users tbody{
+  display:block;
+}
+.users thead{
+  display:none;
+}
+.users tr.online{
+  --state:var(--ok);
+  --tint:var(--ok-soft);
+}
+.users tr.connected{
+  --state:var(--warn);
+  --tint:var(--warn-soft);
+}
+.users tr.expired{
+  --state:var(--err);
+  --tint:var(--err-soft);
+}
+.users tbody tr[class] td:is(.c-user,.c-status){
+  background:var(--tint);
+  min-height:50px;
+  padding:6px;
+}
+.users .c-user{
+  grid-column:span 8;
+}
+.users .c-user strong{
+  unicode-bidi:isolate;
+  overflow-wrap:anywhere;
+  font-size:.98rem;
+  line-height:1.35;
+}
+.users .c-status{
+  font-weight:700;
+  color:var(--muted);
+  grid-column:span 4;
+  font-size:.8rem;
+}
+.users tbody tr[class] .c-status{
+  color:var(--state);
+}
+.users .c-proto,
+.users .c-groups{
+  grid-column:span 6;
+  font-size:.78rem;
+  font-weight:700;
+}
+.users tr:not(:has(.c-proto)) .c-groups,
+.users tr:has(.c-proto bdi:empty) .c-groups{
+  grid-column:1/-1;
+}
+.users tr:has(.c-proto bdi:empty) .c-proto{
+  display:none!important;
+}
+.users td:is(.c-proto,.c-groups,.c-exp)::before,
+.users .c-num::before{
+  content:attr(data-label);
+  color:var(--muted);
+  font-size:.78rem;
+  font-weight:400;
+}
+.users .c-num{
+  grid-column:span 3;
+  font-size:.84rem;
+  font-weight:700;
+}
+.users .c-num:empty{
+  display:none!important;
+}
+.users .c-exp small{
+  font-weight:400;
+}
+.users .c-act>div{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  width:100%;
+}
+.users .c-act form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.users .c-act .ic{
+  width:18px;
+  height:18px;
+}
+.add-client{
+  display:none!important;
+}
+.users tbody tr[class] td.c-num.bad{
+  background:var(--err-soft);
+  color:var(--err);
+}
+.panel:has(>.users){
+  background:none;
+  border-radius:0;
+  box-shadow:none;
+  border:0;
+}
+.users tr{
+  --state:var(--muted);
+  --tint:var(--soft);
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-content:start;
+  gap:1px;
+  overflow:hidden;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-inline-start:5px solid var(--state);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  border-color:var(--edge);
+  border-inline-start-color:var(--state);
+}
+.users tbody tr:nth-child(even){
+  background:var(--border);
+}
+.pick-all{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  font-weight:700;
+  cursor:pointer;
+}
+.pick-all input,
+.users .pick{
+  width:19px;
+  height:19px;
+  margin:0;
+  flex:none;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+.users .pick{
+  vertical-align:middle;
+  margin-inline-end:8px;
+}
+.bulk-bar[hidden]{
+  display:none;
+}
+.bulk-bar span{
+  white-space:nowrap;
+  font-weight:700;
+}
+body:has(.bulk-bar:not([hidden])) .content{
+  padding-bottom:140px;
+}
+.users thead th{
+  white-space:nowrap;
+}
+.users tbody tr[class] td:is(.c-proto,.c-groups,.c-num){
+  display:none;
+}
+.users tbody tr[class] td.c-pick{
+  position:absolute;
+  inset-inline-start:9px;
+  top:0;
+  height:34px;
+  min-height:0;
+  padding:0;
+  background:transparent;
+}
+.bulk-bar{
+  position:fixed;
+  z-index:14;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:max-content;
+  max-width:calc(100% - 16px);
+  padding:8px 10px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:0 6px 24px rgba(0,0,0,.25);
+  bottom:calc(64px + env(safe-area-inset-bottom,0px));
+  gap:5px;
+  flex-wrap:wrap;
+}
+.sort-bar{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  font-size:.8rem;
+  color:var(--muted);
+  position:relative;
+  align-items:center;
+  gap:10px;
+  min-height:28px;
+  margin-bottom:4px;
+  padding-inline:30px;
+}
+.sort-bar .pick-all{
+  position:absolute;
+  inset-inline-start:14px;
+  margin:0;
+}
+.users tbody{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));
+  gap:6px;
+}
+.users tbody tr[class]{
+  position:relative;
+  gap:0;
+  border-radius:10px;
+  border-inline-start-color:var(--accent);
+}
+.users tbody tr.online,
+.users tbody tr.connected{
+  border-inline-start-color:var(--ok);
+}
+.users tbody tr.disabled{
+  border-inline-start-color:#8a919c;
+}
+.users tbody tr.expired{
+  border-inline-start-color:var(--err);
+}
+.users tbody tr[class]:nth-child(even){
+  --surface:inherit;
+}
+.users tbody tr[class][class]:nth-child(n),
+.users tbody tr[class][class]:nth-child(n) td[class][class]{
+  background:var(--surface);
+}
+.users tbody tr[class] td{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  border:0;
+  background:var(--surface);
+  opacity:1;
+  min-height:0;
+  padding:2px 3px;
+}
+.users tbody tr[class] td.c-user{
+  padding-inline:36px;
+  grid-column:span 8;
+  flex-direction:row;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:2px 6px;
+  min-height:34px;
+  padding-block:3px;
+}
+.users tbody tr[class]:has(.ip) td.c-user{
+  grid-column:span 5;
+}
+.users tbody tr[class] td.c-status{
+  grid-column:span 3;
+  min-height:34px;
+  padding:0;
+  font-size:0;
+}
+.users tbody tr[class] .c-status:not(:has(.ip)){
+  display:none;
+}
+.users .ip{
+  display:block;
+  font-weight:400;
+  white-space:nowrap;
+  color:var(--muted);
+  font-size:.74rem;
+  line-height:1.2;
+}
+.users tbody tr[class].online .ip,
+.users tbody tr[class].connected .ip{
+  color:var(--ok);
+}
+.users tbody tr[class] td.c-exp{
+  flex-direction:row;
+  flex-wrap:wrap;
+  gap:8px;
+  grid-column:span 4;
+  justify-content:flex-end;
+  min-height:34px;
+  padding:0 6px;
+}
+.users tbody tr[class] .c-exp:not(:has(bdi)){
+  font-size:0;
+}
+.users .c-exp:not(:has(bdi))::after{
+  content:"∞";
+  font-size:1rem;
+}
+.users tbody tr.disabled .c-user strong,
+.users tbody tr.disabled .c-exp{
+  color:var(--muted);
+}
+.users tbody tr[class] .c-user :is(.badge,small),
+.users tbody tr[class] .c-exp small,
+.users tbody tr[class] td.c-exp::before{
+  display:none;
+}
+.users tbody tr[class] .c-user .badge.failed{
+  display:inline-block;
+  width:10px;
+  height:10px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#e8890c;
+  font-size:0;
+}
+.users .c-act .btn{
+  width:100%;
+  min-width:0;
+  padding:0;
+  height:36px;
+  min-height:36px;
+}
+.users tbody tr[class] .c-act .btn,
+.users tbody tr[class] .c-act .btn:hover{
+  background:none;
+  border-color:transparent;
+  box-shadow:none;
+}
+.users tbody tr[class] .c-act .btn.danger{
+  color:var(--err);
+}
+.users tbody tr[class] .c-act .btn:active{
+  background:var(--soft);
+}
+.users tbody tr[class] td.c-act{
+  grid-column:1/-1;
+  background:var(--soft);
+  padding:0 6px 5px;
+  box-shadow:inset 0 1px 0 var(--border);
+}
+.users tbody tr[class] td:is(.c-exp,.c-status){
+  border-inline-start:1px solid var(--border);
+}
+
+.users tbody tr[class] td.c-user strong{
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.users tbody tr[class] td.c-user strong{
+  direction:ltr;
+}

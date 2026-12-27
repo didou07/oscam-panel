@@ -1,0 +1,371 @@
+/* compact phone layout. Loaded last. Text stays 12px or more, touch targets 36px or more,
+   and form fields 16px so that iPhones do not zoom into them. */
+:root{
+  --gap:8px;
+}
+/* the price grid keeps its own small text, or the package names get cut */
+input:not([type=checkbox]):not([type=radio]):not(.prow input),
+select{
+  font-size:16px!important;
+}
+input::placeholder{
+  font-size:.8rem;
+}
+
+/* clients: search, seller, sort and select-all in one row */
+.content .list-search.toolbar{
+  flex-wrap:nowrap;
+  gap:5px;
+  margin-bottom:6px;
+}
+.content .list-search.toolbar>:is(input[type=search],select){
+  flex:1 1 0;
+  min-width:0;
+  width:auto;
+  max-width:none;
+  height:36px;
+  min-height:36px;
+  padding-inline:6px;
+}
+.content .list-search.toolbar>input[type=search]{
+  flex:1.4 1 0;
+}
+.content .list-search.toolbar>[data-pick-all]{
+  flex:none;
+  width:20px;
+  height:20px;
+  align-self:center;
+  accent-color:var(--accent);
+}
+#results>.sort-bar{
+  display:none;
+}
+#results>.stats{
+  gap:4px;
+  margin-bottom:6px;
+}
+#results>.stats>.stat{
+  display:flex;
+  flex-direction:row;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  min-height:36px;
+  padding:0 2px;
+  white-space:nowrap;
+}
+#results>.stats>.stat :is(b,span){
+  margin:0;
+  font-size:.75rem;
+}
+#results>.stats>.stat .ic{
+  display:none;
+}
+
+/* one line for each client */
+.content .users tbody{
+  gap:4px;
+}
+.content .users tbody tr[class]{
+  display:flex;
+  flex-wrap:wrap;
+  border-radius:8px;
+}
+.content .users tbody tr[class] td.c-user{
+  order:1;
+  flex:1 1 0;
+  flex-wrap:nowrap;
+  min-height:40px;
+  padding-inline:34px 2px;
+  cursor:pointer;
+}
+.content .users tbody tr[class] td.c-user strong{
+  font-size:.9rem;
+}
+.content .users tbody tr[class] td.c-pick{
+  height:40px;
+}
+.content .users tbody tr[class] td.c-status{
+  order:2;
+  flex:none;
+  display:flex;
+  padding:0 4px;
+  border:0;
+  font-size:.75rem;
+  min-height:40px;
+}
+.content .users tbody tr[class].offline td.c-status{
+  display:none;
+}
+.content .users tbody tr[class] td.c-exp{
+  order:3;
+  flex:none;
+  min-width:96px;
+  min-height:40px;
+  border:0;
+  cursor:pointer;
+}
+.content .users tbody tr[class] td.c-exp::after{
+  font-size:.75rem;
+}
+.content .users tbody tr[class]::after{
+  content:"▾";
+  order:4;
+  align-self:center;
+  width:20px;
+  text-align:center;
+  color:var(--muted);
+  font-size:.75rem;
+}
+.content .users tbody tr[class].open::after{
+  content:"▴";
+}
+.content .users tbody tr[class] td:is(.c-act,.c-groups,.c-proto,.c-num),
+.content .users tbody tr[class] .ip{
+  display:none;
+}
+.content .users tbody tr[class].open .ip{
+  display:block;
+}
+/* an open client looks like the full card: name | date, then the actions */
+.content .users tbody tr[class].open td.c-exp{
+  border-inline-start:1px solid var(--border);
+}
+.content .users tbody tr[class].open td.c-act{
+  display:flex;
+  order:7;
+  flex:1 0 100%;
+  padding:0 6px 4px;
+}
+.content .users .c-act .ghost{
+  display:block;
+}
+
+/* settings tabs stay in one row */
+.content>.tabs{
+  flex-wrap:nowrap;
+}
+.content>.tabs .btn{
+  flex:1 1 auto;
+  min-width:0;
+  gap:3px;
+  padding-inline:3px;
+  font-size:.75rem;
+}
+@media (max-width:340px){
+  .content>.tabs .btn .ic{
+    display:none;
+  }
+}
+
+/* forms: thinner headings, less space, buttons always in reach */
+.form h2,.form .sec h3,.form .part h3,.cards .panel>h2{
+  min-height:0;
+  padding-block:5px;
+  font-size:.85rem;
+}
+.form .fields,.cards .panel>.fields{
+  gap:6px;
+  padding-block:7px;
+}
+.form .block{
+  padding-block:7px;
+}
+.form .col{
+  gap:8px;
+}
+.form .choices label>span{
+  min-height:36px;
+  padding-block:3px;
+}
+.form .fields :is(input:not([type=checkbox]),select){
+  height:36px;
+  min-height:36px;
+}
+.form .input-row .btn.icon{
+  width:36px;
+  min-height:36px;
+}
+.content>form.form,
+.content>.cards>form.form{
+  overflow:visible;
+}
+.content form.form>.form-foot,
+.content>.save-bar{
+  position:sticky;
+  bottom:calc(56px + env(safe-area-inset-bottom,0px));
+  z-index:6;
+  padding:6px 10px;
+  background:var(--soft);
+  border:1px solid var(--border);
+}
+.content>.save-bar{
+  border-radius:var(--radius);
+}
+
+/* sellers: one line of figures and one of actions */
+.content table.sellers tbody tr{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.content table.sellers tbody td{
+  flex:none;
+  min-height:36px;
+  padding:2px 8px;
+  border:0;
+}
+.content table.sellers tbody td:first-child{
+  flex:1 1 0;
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.content table.sellers tbody td::before,
+.content table.sellers tbody td:nth-child(4),
+.content table.sellers tbody td:nth-child(3) small{
+  display:none;
+}
+.content table.sellers tbody td .ph{
+  display:inline-block;
+  margin-inline-end:4px;
+  vertical-align:-.15em;
+}
+.content table.sellers tbody td.c-act{
+  flex:1 0 100%;
+  padding-block:0;
+}
+
+/* movements: two lines each */
+.content table.moves tr.move{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 8px;
+  padding:4px 8px;
+}
+.content table.moves tr.move>td{
+  display:block;
+  flex:none;
+  width:auto;
+  padding:0;
+  border:0;
+  background:none!important;
+  font-size:.75rem;
+  white-space:nowrap;
+}
+.content table.moves tr.move>td.none{
+  display:none;
+}
+.content table.moves tr.move>td[data-label]::before{
+  display:none;
+}
+.content table.moves tr.move>.m-op{
+  order:1;
+  font-size:.85rem;
+}
+.content table.moves tr.move>.m-client{
+  order:2;
+  flex:1 1 0;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:start;
+  font-size:.85rem;
+}
+.content table.moves tr.move>.m-sum{
+  order:3;
+  margin-inline-start:auto;
+  font-size:.85rem;
+}
+.content table.moves tr.move::after{
+  content:"";
+  order:4;
+  flex:1 0 100%;
+}
+.content table.moves tr.move>.m-time{order:5}
+.content table.moves tr.move>.m-seller{order:6}
+.content table.moves tr.move>.m-seller small{display:none}
+.content table.moves tr.move>.m-term{order:7}
+.content table.moves tr.move>.m-packs{order:8;overflow:hidden;max-width:90px}
+.content table.moves tr.move>.m-after{
+  order:9;
+  margin-inline-start:auto;
+  color:var(--muted);
+}
+.content table.moves tr.move>td.m-after[data-label]::before{
+  content:attr(data-label) ":";
+  display:inline!important;
+  margin-inline-end:4px;
+  font-size:.75rem;
+}
+@media (max-width:340px){
+  .content .list-search.toolbar>input[type=search]{flex:1.7 1 0}
+  .content .list-search.toolbar>select{font-size:16px;padding-inline:2px}
+}
+.content table.sellers tbody td:nth-child(3){
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:4px;
+}
+.content table.sellers tbody td:nth-child(3) .ph{
+  display:flex;
+  margin:0;
+}
+
+/* log: what happened and to whom, then when and by whom */
+.content table.moves.events tr.move{
+  display:flex!important;
+  flex-wrap:wrap!important;
+}
+.content table.moves.events tr.move::after{
+  content:""!important;
+  display:block!important;
+  order:4;
+  flex:0 0 100%;
+}
+.content table.moves.events tr.move>.m-client{
+  text-align:end;
+}
+
+/* menu: equal tiles in two columns */
+.menu-toggle:checked~.nav{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-auto-rows:max-content;
+  align-content:start;
+  gap:8px;
+  padding:10px 12px 90px;
+}
+.menu-toggle:checked~.nav>.brand{
+  grid-column:1/-1;
+}
+.menu-toggle:checked~.nav>.spacer{
+  display:none;
+}
+.menu-toggle:checked~.nav>a,
+.menu-toggle:checked~.nav>form button{
+  height:52px;
+  width:100%;
+  justify-content:center;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+}
+.content table.moves.events tr.move>td.m-time{order:5}
+.content table.moves.events tr.move>td.m-seller{order:6}
+.content table.moves.events tr.move>td.m-after{order:9}
+.menu-toggle:checked~.nav>form{
+  grid-column:1/-1;
+}
+.ptable .prow .pname{
+  padding-inline:1px;
+}
+.ptable .prow .pname input[type=text]{
+  font-size:11.5px!important;
+}
+/* room for the last letter: without it the clipping box cuts it */
+.content .users tbody tr[class] td.c-user strong{
+  padding-inline:3px;
+}

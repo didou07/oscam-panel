@@ -1,0 +1,53 @@
+/* card page - computer (wider than 760px) */
+#card-app>.field::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset-block:0;
+  inset-inline-start:0;
+  width:var(--lab);
+  background:transparent;
+  border-inline-end:1px solid var(--line);
+}
+#card-app{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  padding:var(--pad);
+}
+#card-app>.field{
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:var(--lab) minmax(0,1fr);
+  justify-items:stretch;
+  align-items:center;
+  gap:0;
+  min-height:52px;
+  padding:0;
+  color:var(--muted);
+  font-size:.82rem;
+  font-weight:700;
+  text-align:center;
+  width:100%;
+  max-width:320px;
+  text-indent:8px;
+}
+#card-app details{
+  width:auto;
+  max-width:100%;
+  text-align:center;
+}
+#card-app summary{
+  text-align:center;
+}
+.card-canvas{
+  display:block;
+  max-height:calc(100dvh - 210px);
+  width:auto;
+  height:auto;
+  margin:0 auto;
+  border-radius:var(--radius);
+  max-width:min(560px,100%);
+}

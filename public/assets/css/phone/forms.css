@@ -1,0 +1,555 @@
+/* Fields, choices and forms - phone (760px and narrower) */
+label,
+.choices,
+.plans{
+  -webkit-user-select:none;
+  user-select:none;
+  caret-color:transparent;
+}
+input[dir=ltr],
+[dir=rtl] input[dir=ltr]{
+  text-align:center;
+}
+input[type=checkbox]{
+  width:16px;
+  height:16px;
+  margin:0;
+  flex:none;
+  accent-color:var(--primary);
+}
+.buttons,
+.chips{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+.content>.form{
+  max-width:var(--form);
+  margin-inline:auto;
+}
+.panel.narrow.split,
+.content>.form.split{
+  max-width:var(--form-split);
+}
+.hint{
+  padding:12px 14px;
+  text-align:center;
+  color:var(--muted);
+}
+.full.hint:empty{
+  display:none;
+}
+.form>.flash,
+.form .col>.flash{
+  margin:10px 14px;
+}
+.field{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+  font-size:.8rem;
+  font-weight:600;
+  color:var(--muted);
+  text-align:center;
+}
+.field input,
+.field select{
+  font-weight:600;
+  font-size:.9rem;
+}
+.field input[type=number],
+.field input[type=date],
+.field input[inputmode=numeric]{
+  max-width:200px;
+}
+.fields>.field:has(input[type=number],input[type=date],input[inputmode=numeric]){
+  flex-basis:140px;
+}
+.fields>small,
+.fields>.check,
+.fields>.full:not(.field),
+.fields>details,
+.fields>.chips{
+  flex:1 0 100%;
+  margin:0;
+  text-align:center;
+}
+.input-row{
+  display:flex;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  min-width:0;
+}
+.input-row .btn{
+  flex:none;
+}
+.fields>div:not(.field) .input-row{
+  max-width:360px;
+  margin-inline:auto;
+}
+.chips.dates{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+  gap:6px;
+  width:100%;
+  max-width:360px;
+  margin-inline:auto;
+}
+.fields>.chips.dates{
+  max-width:100%;
+  padding-inline:max(0px,calc(50% - 180px));
+}
+.block+.block{
+  border-top:1px solid var(--border);
+}
+.block>b{
+  display:block;
+  margin-bottom:8px;
+  font-size:.84rem;
+}
+.block>small{
+  margin:0 0 8px;
+}
+.check{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:30px;
+  cursor:pointer;
+  justify-content:center;
+  text-align:center;
+}
+.check.only{
+  font-weight:700;
+  border-top:1px solid var(--border);
+  padding-block:10px;
+}
+.form-foot{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  padding:10px 14px;
+  background:var(--soft);
+  border-top:1px solid var(--border);
+}
+.form-foot .btn.primary{
+  white-space:normal;
+}
+.split{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));
+  align-content:start;
+}
+.split>:not(.col){
+  grid-column:1/-1;
+}
+.split>.col{
+  min-width:0;
+  box-shadow:0 0 0 .5px var(--border);
+}
+.choices{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+}
+.choices+.choices{
+  margin-top:6px;
+}
+.choices label,
+.plans label{
+  position:relative;
+  cursor:pointer;
+}
+.choices input,
+.plans input{
+  position:absolute;
+  opacity:0;
+}
+.choices span{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:76px;
+  height:100%;
+  min-height:var(--control);
+  padding:4px 12px;
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+}
+.choices span b{
+  font-weight:600;
+}
+.choices input:checked+span,
+.plans input:checked+span{
+  border-color:var(--primary);
+  background:var(--accent-soft);
+}
+.choices input:focus-visible+span,
+.plans input:focus-visible+span{
+  outline:2px solid var(--accent);
+  outline-offset:1px;
+}
+.choices.picks{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));
+  justify-content:center;
+  width:100%;
+  max-width:600px;
+  margin-inline:auto;
+}
+.choices.picks label{
+  display:block;
+  min-width:0;
+}
+.choices.picks label>span{
+  flex-direction:row;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:4px 10px;
+  width:100%;
+  min-height:42px;
+  padding:6px 12px;
+  text-align:start;
+}
+.choices.picks label>span::before{
+  content:"";
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:18px;
+  height:18px;
+  border:2px solid var(--border);
+  border-radius:5px;
+}
+.choices.picks input:checked+span::before{
+  content:"\2713";
+  background:var(--primary);
+  border-color:var(--primary);
+  color:var(--on-primary);
+  font-size:.75rem;
+  font-weight:800;
+}
+.choices.picks b{
+  flex:1 1 80px;
+  min-width:0;
+  overflow-wrap:anywhere;
+  text-align:start;
+}
+.choices.picks small{
+  margin-inline-start:auto;
+  white-space:nowrap;
+}
+.choices.picks em{
+  display:block;
+  font-style:normal;
+  font-weight:400;
+  font-size:.72rem;
+  color:var(--muted);
+}
+.choices.picks.packs label>span{
+  border-style:dashed;
+}
+.form>.plans{
+  padding:8px 14px;
+}
+.plans span{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:1px;
+  height:100%;
+  padding:7px 4px;
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+  font-size:.8rem;
+}
+.plans i{
+  font-style:normal;
+  font-weight:800;
+}
+.plans em{
+  font-style:normal;
+  font-size:.72rem;
+  color:var(--err);
+}
+.plans input:disabled+span{
+  opacity:.45;
+  cursor:not-allowed;
+}
+.summary{
+  display:flex;
+  flex-wrap:wrap;
+  gap:1px;
+  margin:10px 0 0;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--border);
+  text-align:center;
+}
+.summary>p{
+  flex:1 0 100%;
+  margin:0;
+  padding:5px;
+  background:var(--soft);
+  color:var(--muted);
+  font-size:.8rem;
+}
+.summary dt{
+  color:var(--muted);
+  font-size:.78rem;
+}
+.summary dd{
+  margin:0;
+  font-weight:700;
+}
+.summary[data-balance]>div:nth-child(2),
+.summary>div.cost{
+  display:none;
+}
+.summary .after dd{
+  color:var(--ok);
+}
+.summary .missing dd,
+.summary .missing dt{
+  color:var(--err);
+  font-weight:700;
+}
+.toolbar input[type=search]{
+  flex:1 1 200px;
+  max-width:380px;
+}
+.search input[type=search]{
+  max-width:380px;
+}
+.toolbar select{
+  flex:0 1 220px;
+}
+.cards>.panel>.fields{
+  align-content:center;
+  flex-grow:1;
+}
+.cards>.panel>.form-foot{
+  margin-top:auto;
+}
+dialog.window .form-foot [data-close]{
+  display:none;
+}
+.tabbar>label{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  color:var(--muted);
+  font-size:.76rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.menu-toggle:checked~.tabbar>label{
+  color:var(--accent);
+}
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+select{
+  width:100%;
+  max-width:var(--field);
+  min-width:0;
+  height:var(--control);
+  padding:0 10px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--surface);
+  color:var(--text);
+  font:inherit;
+  text-align:center;
+  text-align-last:center;
+  caret-color:auto;
+  -webkit-user-select:text;
+  user-select:text;
+  font-size:16px!important;
+}
+.fields{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:flex-end;
+  gap:8px;
+  padding:10px;
+}
+.fields>.field{
+  flex:1 1 180px;
+  max-width:var(--field);
+  flex-basis:140px;
+}
+.fields>.field:has(input[type=url],input[type=email]){
+  flex-basis:220px;
+}
+.block{
+  text-align:center;
+  padding:8px 10px;
+}
+.form>.summary,
+.col>.summary{
+  margin:8px 10px;
+}
+.summary>div{
+  display:flex;
+  flex:1 1 140px;
+  flex-direction:column;
+  justify-content:center;
+  padding:5px 8px;
+  background:var(--soft);
+  flex-basis:120px;
+}
+.plans{
+  display:grid;
+  gap:6px;
+  width:100%;
+  max-width:520px;
+  margin-inline:auto;
+  padding:8px 0 0;
+  text-align:center;
+  grid-template-columns:repeat(auto-fit,minmax(68px,1fr));
+}
+.form>.block:first-of-type>.choices,
+.form[data-add-package]>.part>.block>.choices{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(72px,1fr));
+}
+.form>.block:first-of-type>.choices span,
+.form[data-add-package]>.part>.block>.choices span{
+  min-width:0;
+  padding:2px;
+}
+dialog.window:has(.split){
+  width:100%;
+  max-width:100%;
+  margin:auto 0 0;
+  border-radius:14px 14px 0 0;
+}
+dialog.window .form-foot{
+  position:sticky;
+  bottom:0;
+  z-index:2;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+}
+input[type=number]{
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+input[list]::-webkit-calendar-picker-indicator{
+  display:none!important;
+}
+label,
+.block>b{
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+.form-foot .btn{
+  flex:1 1 120px;
+  max-width:220px;
+  white-space:normal;
+  line-height:1.25;
+  padding-block:4px;
+}
+.fields>.field.field.row{
+  flex:1 0 100%;
+  max-width:420px;
+  flex-direction:row;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-inline:auto;
+  text-align:start;
+}
+.field.row>span{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  color:var(--text);
+}
+.field.row small{
+  margin:0;
+  font-weight:400;
+  font-size:.72rem;
+  color:var(--muted);
+}
+.field.row input[type=number]{
+  width:96px;
+  flex:none;
+  text-align:center;
+}
+.field.row input[type=time]{
+  width:150px;
+  flex:none;
+  text-align:center;
+}
+.form input:not([type=checkbox],[type=radio]),
+.form select,
+.form textarea{
+  border-color:var(--edge);
+}
+.feed .toolbar select{
+  flex:1 1 0;
+  min-width:0;
+}
+.choices.terms{
+  display:grid;
+  width:100%;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;
+}
+.choices.terms span{
+  min-width:0;
+  padding-inline:2px;
+  font-size:.74rem;
+}
+.plans label:has(input[value="0"]){
+  grid-column:1/-1;
+  flex:1 0 100%;
+}
+
+.fields>.field:has(select[name=currency],select[name=timezone]),
+.fields:has(input[name=host])>.field{
+  flex-basis:100%;
+}
+
+.fields>.chips.dates{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  padding-inline:0;
+  gap:5px;
+}
+.chips.dates .btn{
+  min-width:0;
+  padding-inline:2px;
+  font-size:.78rem;
+}
+.form .block>.chips.dates{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:5px;
+  width:100%;
+}
+.form .block>.chips.dates .btn{
+  min-width:0;
+  padding-inline:1px;
+  font-size:.74rem;
+  white-space:nowrap;
+}
+.fields:has(input[name=host])>.field,
+.fields>.field:has(select[name=timezone],select[name=currency]){
+  max-width:100%;
+}

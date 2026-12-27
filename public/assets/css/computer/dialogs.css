@@ -1,0 +1,65 @@
+/* Pop-up windows - computer (wider than 760px) */
+dialog.window::backdrop{
+  background:rgba(10,20,35,.55);
+}
+dialog.window>.panel:first-child{
+  position:relative;
+}
+dialog.window h2{
+  padding-inline:48px;
+}
+.dialog-x:hover{
+  background:var(--border);
+  color:var(--text);
+}
+dialog.window>.panel{
+  margin:0;
+  max-width:none;
+  border-radius:var(--radius);
+}
+dialog.window>.panel+.panel{
+  margin-top:var(--gap);
+}
+dialog.window .panel>h2{
+  padding-inline:56px;
+}
+dialog.window{
+  max-height:92vh;
+  max-height:92dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  width:min(640px,calc(100% - 32px));
+  --lab:150px;
+  --box:280px;
+  border-radius:var(--radius);
+}
+.dialog-x{
+  position:absolute;
+  z-index:1;
+  inset-inline-end:6px;
+  width:36px;
+  padding:0;
+  border:0;
+  border-radius:var(--radius);
+  background:none;
+  color:var(--muted);
+  cursor:pointer;
+  top:0;
+  height:28px;
+  font:400 22px/1 system-ui,sans-serif;
+}
+
+dialog.window h2 .ic{
+  display:none;
+}
+
+dialog.ask p{
+  margin:0;
+  padding:18px 16px;
+  text-align:center;
+  overflow-wrap:anywhere;
+}

@@ -1,0 +1,115 @@
+/* prices page - computer (wider than 760px) */
+.default-submit{
+  position:absolute;
+  width:0;
+  height:0;
+  padding:0;
+  border:0;
+  opacity:0;
+}
+.pgrp>b{
+  min-width:22px;
+  text-align:center;
+}
+.pdel>.btn{
+  flex:none;
+  border-color:transparent;
+  box-shadow:none;
+  background:#a00;
+  color:#fff;
+  width:24px;
+  min-height:24px;
+  border-radius:4px;
+}
+.content>.form:has(.ptable){
+  max-width:none;
+  margin:0;
+}
+.ptable{
+  overflow-x:auto;
+}
+.prow{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  gap:0;
+  padding:0;
+  border-bottom:1px solid var(--line);
+}
+.prow>*{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  border:0;
+  text-align:center;
+  padding:3px 6px;
+  border-inline-start:1px solid var(--line);
+}
+.prow>:first-child{
+  border-inline-start:0;
+}
+.prow .pgrp{
+  flex:0 0 72px;
+}
+.prow .pname{
+  flex:2 1 0;
+}
+.prow .pname.span2{
+  flex:2 1 72px;
+}
+.prow .pcell{
+  flex:1 1 0;
+}
+.prow .pdel{
+  flex:0 0 56px;
+}
+.prow input:not([type=checkbox]):not([type=hidden]),
+.prow .pcell>input[type=number]{
+  width:100%;
+  max-width:none;
+  height:var(--control);
+  text-align:center;
+}
+.prow.phead{
+  font-size:.78rem;
+  font-weight:700;
+  background:var(--head);
+  color:var(--text);
+}
+.pricing .prow>.members{
+  order:9;
+  flex:1 0 100%;
+  justify-content:center;
+  margin:0;
+  border-inline-start:0;
+  border-top:1px solid var(--border);
+}
+.ptable:has(>#bundle-list:empty){
+  display:none;
+}
+.padd{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  padding:12px var(--pad);
+}
+.padd input{
+  width:90px!important;
+}
+.pricing .block>.chips{
+  margin:0;
+}
+.pricing .part>.ptable+.padd,
+.pricing .part>.ptable+template+.block{
+  border-top:0;
+}
+.pricing .prow .pdel>.btn.icon{
+  background:#a00;
+  color:#fff;
+}
+.pricing .prow input:not([type=checkbox]):not([type=hidden]){
+  text-align:center;
+}
