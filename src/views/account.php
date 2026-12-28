@@ -1,4 +1,4 @@
-<header class="page-head"><h1 hidden><?= t('My account') ?></h1></header>
+<header class="page-head"><h1><?= t('My account') ?></h1></header>
 <div class="cards">
 <form method="post" action="/account/password" class="panel narrow form"><?= csrf_field() ?>
   <h2><?= t('Sign-in') ?></h2>
@@ -26,6 +26,11 @@
   <?php if ($secret): ?></details><script src="<?= asset('qrcode.js') ?>"></script><?php endif ?>
 </form>
 <?php if ($user['role'] === 'admin'): ?>
+<form method="post" action="/account/cccam" class="panel narrow form"><?= csrf_field() ?>
+  <h2><?= t('CCcam info') ?></h2>
+  <?php require __DIR__ . '/parts/cccam.php' ?>
+  <div class="form-foot"><button class="btn primary"><?= icon('check') ?><?= t('Save') ?></button></div>
+</form>
 <form method="post" action="/account/perms" class="panel narrow form"><?= csrf_field() ?>
   <h2><?= t('Permissions') ?></h2>
   <div class="block checks perms"><?php foreach (Panel::PERMS as $k => $label): ?>

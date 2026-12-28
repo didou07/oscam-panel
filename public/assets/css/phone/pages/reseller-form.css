@@ -73,3 +73,15 @@
   width:200px;
   flex:none;
 }
+/* the seller durations share one row */
+.reseller-edit .choices:not(.picks){
+  display:grid;
+  width:100%;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+}
+.reseller-edit .choices:not(.picks) span{
+  min-width:0;
+  padding-inline:2px;
+  white-space:nowrap;
+}

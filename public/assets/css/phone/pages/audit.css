@@ -28,3 +28,6 @@
   padding:0 2px;
   font-size:.72rem;
 }
+.moves.events td.m-after:not([data-label]){
+  display:none;
+}

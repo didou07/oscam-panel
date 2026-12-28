@@ -48,7 +48,7 @@ foreach ($rows as $r) $days[local_time($r['created_at'], 'Y-m-d')][] = $r;
       <td class="m-client<?= $target === '' ? ' none' : '' ?>"><?= $target === '' ? '—' : '<bdi>' . e($target) . '</bdi>' ?></td>
       <td class="m-packs<?= $extra === '' ? ' none' : '' ?>"><?= $extra === '' ? '—' : '<bdi>' . e($extra) . '</bdi>' ?></td>
       <td class="m-seller" data-label="<?= t('Done by') ?>"><span dir="ltr"><bdi><?= e($r['actor']) ?></bdi><?= admin_star((bool) $r['by_admin']) ?></span></td>
-      <td class="m-after" data-label="IP"><bdi dir="ltr"><?= e($r['ip']) ?></bdi></td>
+      <td class="m-after"<?= (string) $r['ip'] === '' ? '' : ' data-label="IP"' ?>><bdi dir="ltr"><?= e($r['ip']) ?></bdi></td>
     </tr><?php endforeach ?></tbody>
   </table><?php endforeach ?>
   </section><?php endif ?></div>

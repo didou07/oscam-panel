@@ -1,4 +1,4 @@
-/* card page - phone (760px and narrower) */
+/* card page */
 #card-app{
   display:flex;
   flex-direction:column;
@@ -6,15 +6,50 @@
   gap:12px;
   padding:16px;
 }
-#card-app details{
+#card-canvas,
+.card-actions,
+.card-info{
   width:100%;
+  max-width:480px;
 }
 .card-canvas{
   display:block;
-  max-width:100%;
-  max-height:calc(100dvh - 210px);
-  width:auto;
+  width:100%;
   height:auto;
-  margin:0 auto;
-  border-radius:var(--radius);
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+.card-actions{
+  display:flex;
+  gap:10px;
+}
+.card-actions>.btn{
+  flex:1;
+  justify-content:center;
+  min-height:44px;
+  margin:0;
+}
+.card-actions>[hidden]{
+  display:none;
+}
+.card-info{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+#card-text{
+  margin:0;
+  text-align:left;
+  line-height:1.7;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  user-select:all;
+}
+#card-copy{
+  justify-content:center;
+  min-height:44px;
+  margin:0;
 }

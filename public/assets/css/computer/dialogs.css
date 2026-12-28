@@ -63,3 +63,13 @@ dialog.ask p{
   text-align:center;
   overflow-wrap:anywhere;
 }
+/* three priced packages fit on one row inside a window */
+dialog.window .choices.picks label>span{
+  padding-inline:7px;
+  column-gap:5px;
+}
+/* a window with prices is wide enough for them in English too */
+dialog.window:has(.plans){
+  width:min(720px,calc(100% - 24px));
+  max-width:720px;
+}

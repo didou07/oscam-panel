@@ -83,10 +83,14 @@ if (qrBox && window.qrcode) {
   qr.make();
   qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
 }
-/* success messages fade away; errors stay */
+/* success messages fade away; errors stay until tapped */
+document.addEventListener("click", function (event) {
+  var note = event.target.closest(".toasts .flash");
+  if (note) note.remove();
+});
 setTimeout(function () {
   document.querySelectorAll(".flash.ok").forEach(function (m) { m.style.opacity = 0; setTimeout(function () { m.remove(); }, 400); });
-}, 4000);
+}, 3000);
 document.addEventListener("submit", function (event) {
   if (!event.defaultPrevented && event.submitter && !event.target.matches(".search")) { event.submitter.classList.add("busy"); }
 });
@@ -440,3 +444,6 @@ if (document.querySelector("[data-waiting]")) {
     if (event.target.matches("[data-go]")) { location.assign(event.target.value); }
   });
 })();
+document.addEventListener("change", function (event) {
+  if (event.target.matches("[data-autosubmit]")) event.target.form.requestSubmit();
+});

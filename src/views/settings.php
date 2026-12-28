@@ -11,7 +11,6 @@ $num = fn(string $k) => $field($k, t(Panel::SETTINGS[$k][0]), 'number', $values[
   <section class="panel"><h2><?= t('Panel') ?></h2><div class="fields">
     <label class="field full"><?= t('Currency') ?><select name="currency" dir="ltr"><?php foreach (require __DIR__ . '/../currencies.php' as $code => $name): ?><option value="<?= $code ?>"<?= $code === $cfg['currency'] ? ' selected' : '' ?>><?= e("$code — $name") ?></option><?php endforeach ?></select></label>
     <label class="field full"><?= t('Time zone') ?><select name="timezone" dir="ltr"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option<?= $zone === $cfg['timezone'] ? ' selected' : '' ?>><?= e($zone) ?></option><?php endforeach ?></select></label>
-    <label class="check"><input type="checkbox" name="wilaya_on" value="1"<?= $cfg['wilaya'] ? ' checked' : '' ?>> <?= t('Wilaya field') ?></label>
   </div></section>
   <section class="panel"><h2><?= t('Cleanup') ?></h2><div class="fields"><?= $num('purge_expired_days') ?><?= $num('purge_audit_days') ?></div></section>
   <section class="panel"><h2><?= t('Login protection') ?></h2><div class="fields">

@@ -4,10 +4,46 @@ declare(strict_types=1);
 /** Staff accounts (admin and sellers) and what each may do. */
 trait PanelAccounts
 {
-    /** The wilaya field needs the panel setting on, and for a reseller the admin's permission. */
+    /** The wilaya field follows the account's permission. */
     public function showsWilaya(array $user): bool
     {
-        return $this->cfg['wilaya'] && self::can($user, 'wilaya');
+        return self::can($user, 'wilaya');
+    }
+
+    /** CCcam address saved for one account; empty when none. */
+    public function cccamOf(int $id): array
+    {
+        $v = $this->db->value('SELECT value FROM settings WHERE key=?', ["cccam_$id"]);
+        return ($v === false ? [] : (array) json_decode((string) $v, true)) + ['name' => '', 'host' => '', 'port' => ''];
+    }
+
+    /** What a client card shows: the seller's own, else the admin's, else an old server row. */
+    public function cccamFor(int $owner): ?array
+    {
+        $admin = (int) $this->db->value("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1");
+        foreach ([$owner, $admin] as $id) {
+            $info = $this->cccamOf($id);
+            if ($info['host'] !== '') {
+                return $info;
+            }
+        }
+        return $this->db->one('SELECT name,host,port FROM servers ORDER BY id LIMIT 1');
+    }
+
+    public function saveCccam(int $id, array $in): void
+    {
+        $name = mb_substr(trim((string) ($in['cccam_name'] ?? '')), 0, 40);
+        $host = trim((string) ($in['cccam_host'] ?? ''));
+        $port = trim((string) ($in['cccam_port'] ?? ''));
+        if ($host === '' && $port === '') {
+            $this->db->run('DELETE FROM settings WHERE key=?', ["cccam_$id"]);
+            return;
+        }
+        if (!preg_match('/^[A-Za-z0-9.:-]{1,253}$/D', $host)) {
+            throw new UserError(t('Check the host'));
+        }
+        $info = ['name' => $name, 'host' => $host, 'port' => V::int($port, 1, 65535, 'Port')];
+        $this->db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ["cccam_$id", json_encode($info)]);
     }
 
     public static function can(array $user, string $perm): bool

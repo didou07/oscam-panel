@@ -12,7 +12,6 @@ require __DIR__ . '/routes/client_form.php';
 require __DIR__ . '/routes/balance.php';
 require __DIR__ . '/routes/resellers.php';
 require __DIR__ . '/routes/prices.php';
-require __DIR__ . '/routes/servers.php';
 require __DIR__ . '/routes/system.php';
 require __DIR__ . '/routes/settings.php';
 require __DIR__ . '/routes/audit.php';
@@ -26,7 +25,6 @@ function routes(): array
         balance_routes(),
         resellers_routes(),
         prices_routes(),
-        servers_routes(),
         system_routes(),
         settings_routes(),
         audit_routes(),

@@ -32,7 +32,7 @@ function resellers_routes(): array
             foreach ($p->db->all("SELECT DISTINCT groups FROM clients WHERE reseller_id=? AND sync_op<>'delete'", [$r['id']]) as $c) {
                 $held = array_merge($held, V::groups($c['groups']));
             }
-            view('reseller_form', ['rules' => $p->rulesOf((int) $r['id']), 'held' => array_unique($held), 'r' => $r, 'bill' => $bill, 'all' => (new Billing($p))->bundles(), 'durations' => $bill->months(),
+            view('reseller_form', ['cccam' => $p->cccamOf((int) $r['id']), 'rules' => $p->rulesOf((int) $r['id']), 'held' => array_unique($held), 'r' => $r, 'bill' => $bill, 'all' => (new Billing($p))->bundles(), 'durations' => $bill->months(),
                 'priced' => array_filter(seller_groups($p, $r), fn(int $g) => $bill->sellable($g, $bill->months(), seller_groups($p, $r)))]);
         }],
         ['POST', '/resellers/(\d+)', 'admin', function (Panel $p, array $u, string $id) use ($reseller): void {
@@ -40,6 +40,9 @@ function resellers_routes(): array
             $name = $p->db->tx(function () use ($p, $r): string {
                 $name = $p->rename((int) $r['id'], post('username'));
                 $p->updateReseller((int) $r['id'], $_POST);
+                if (!empty($_POST['cccam_sent'])) {
+                    $p->saveCccam((int) $r['id'], $_POST);
+                }
                 if (post('password') !== '') {
                     $p->setPassword((int) $r['id'], post('password'));
                 }
@@ -72,7 +75,7 @@ function resellers_routes(): array
             $r = $reseller($p, $id);
             $p->db->tx(function () use ($p, $u, $r): void {
                 $p->db->run('UPDATE clients SET reseller_id=? WHERE reseller_id=?', [$u['id'], $r['id']]);
-                $p->db->run('DELETE FROM settings WHERE key IN (?,?)', ["seller_offers_{$r['id']}", "seller_rules_{$r['id']}"]);
+                $p->db->run('DELETE FROM settings WHERE key IN (?,?,?)', ["seller_offers_{$r['id']}", "seller_rules_{$r['id']}", "cccam_{$r['id']}"]);
                 $p->db->run('DELETE FROM users WHERE id=?', [$r['id']]);
             });
             $p->audit($u['username'], 'reseller_delete', $r['username'], '', client_ip());

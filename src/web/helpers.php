@@ -43,7 +43,7 @@ function view(string $template, array $vars = [], int $status = 200): void
     $body = ob_get_clean();
     $flash = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
-    $newer = ($user['role'] ?? '') === 'admin' && empty($_SESSION['weak'])
+    $newer = ($user['role'] ?? '') === 'admin' && empty($_SESSION['weak']) && $GLOBALS['panel']->updatesOn()
         ? (new System())->updater(dirname($GLOBALS['panel']->db->path) . '/releases.json')->newer(PANEL_VERSION) : null;
     require dirname(__DIR__, 2) . '/src/views/layout.php';
 }

@@ -12,7 +12,7 @@ function system_routes(): array
             $duck = new DuckDns($p);
             $domain = $saved('sys_domain') ?: ($duck->get('name') !== '' ? $duck->get('name') . '.duckdns.org' : '');
             $updater = (new System())->updater(dirname($p->db->path) . '/releases.json');
-            view('system', ['repo' => $updater->repo(), 'versions' => $updater->versions(isset($_GET['check'])), 'sys' => new System(), 'duck' => $duck, 'domain' => $domain, 'email' => $saved('sys_email')]);
+            view('system', ['repo' => $updater->repo(), 'versions' => $p->updatesOn() ? $updater->versions(isset($_GET['check'])) : [], 'checking' => $p->updatesOn(), 'sys' => new System(), 'duck' => $duck, 'domain' => $domain, 'email' => $saved('sys_email')]);
         }],
         ['POST', '/system/duckdns', 'admin', function (Panel $p, array $u): void {
             $duck = new DuckDns($p);
@@ -22,11 +22,17 @@ function system_routes(): array
             flash($result === '' ? 'DuckDNS turned off' : ($result === 'OK' ? 'DuckDNS updated' : $result), in_array($result, ['', 'OK'], true) ? 'ok' : 'err');
             go('/system');
         }],
+        ['POST', '/system/update-check', 'admin', function (Panel $p, array $u): void {
+            $p->db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ['update_check', post('on') === '1' ? '1' : '0']);
+            $p->audit($u['username'], 'settings', 'update_check', post('on') === '1' ? 'on' : 'off', client_ip());
+            flash('Saved');
+            go('/system');
+        }],
         ['POST', '/system/update/(v[0-9.]+)', 'admin', function (Panel $p, array $u, string $tag): void {
             $_SESSION['back'] = '/system';
             $sys = new System();
             // only a published release can be asked for
-            if (!in_array($tag, $sys->updater(dirname($p->db->path) . '/releases.json')->versions() ?? [], true)) {
+            if (!$p->updatesOn() || !in_array($tag, $sys->updater(dirname($p->db->path) . '/releases.json')->versions() ?? [], true)) {
                 throw new UserError('This version is not available');
             }
             $since = time();

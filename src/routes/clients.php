@@ -130,7 +130,7 @@ function clients_routes(): array
             $c = $p->client($u, (int) $id);
             $p->audit($u['username'], 'client_card', $c['username'], '', client_ip());
             view('card', ['client' => $c, 'card' => [
-                'servers' => $p->db->all('SELECT * FROM servers ORDER BY name'), 'user' => $c['username'],
+                'server' => $p->cccamFor((int) $c['reseller_id']), 'user' => $c['username'],
                 'password' => $p->password($c), 'expire_date' => $c['expire_date']]]);
         }],
     ];

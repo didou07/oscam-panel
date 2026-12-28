@@ -62,3 +62,8 @@ dialog.ask p{
   text-align:center;
   overflow-wrap:anywhere;
 }
+/* close button level with the window title */
+.dialog-x{
+  top:0;
+  height:32px;
+}

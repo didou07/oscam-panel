@@ -10,7 +10,7 @@ function decorate(string $html): string
         'store' => 'Resellers', 
         'user' => 'My account', 
         'shield' => 'Two-factor sign-in|Sign-in|Login protection|Permissions|HTTPS certificate|Blocked sign-ins|Sign in', 
-        'server' => 'Servers|Panel service', 
+        'server' => 'CCcam info|Servers|Panel service', 
         'globe' => 'Free domain', 
         'box' => 'Bundles', 
         'chart' => 'Prices', 

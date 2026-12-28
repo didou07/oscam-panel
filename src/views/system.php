@@ -24,7 +24,9 @@ $waiting = isset($_GET['wait']) && $_GET['wait'] !== 'v' . PANEL_VERSION && time
   </form>
   <section class="panel">
     <h2><?= t('Updates') ?> <bdi dir="ltr">v<?= PANEL_VERSION ?></bdi></h2>
-    <?php if ($repo === ''): ?><p class="hint"><?= t('No GitHub repository is set.') ?></p>
+    <form method="post" action="/system/update-check"><?= csrf_field() ?><label class="check"><input type="checkbox" name="on" value="1" data-autosubmit<?= $checking ? ' checked' : '' ?>> <?= t('Update alerts') ?></label></form>
+    <?php if (!$checking): ?>
+    <?php elseif ($repo === ''): ?><p class="hint"><?= t('No GitHub repository is set.') ?></p>
     <?php elseif ($versions === null): ?><p class="hint"><?= t('Cannot reach GitHub.') ?></p>
     <?php elseif (!$versions): ?><p class="hint"><?= t('No releases yet.') ?></p>
     <?php else: ?>
@@ -32,7 +34,7 @@ $waiting = isset($_GET['wait']) && $_GET['wait'] !== 'v' . PANEL_VERSION && time
       <td><bdi dir="ltr"><?= e($tag) ?></bdi></td>
       <td class="actions"><?php if ($n === PANEL_VERSION): ?><?= t('Installed') ?><?php elseif ($ready): ?><?= action_button('/system/update/' . $tag, $new ? 'refresh' : 'alert', t($new ? 'Update' : 'Go back'), $new ? '' : 'danger', sprintf(t($new ? 'Install %s?' : '%s is older: newer features will be removed. Go back?'), $tag)) ?><?php endif ?></td>
     </tr><?php endforeach ?></tbody></table><?php endif ?>
-    <div class="form-foot"><a class="btn" href="/system?check=1"><?= t('Check now') ?></a></div>
+    <?php if ($checking): ?><div class="form-foot"><a class="btn" href="/system?check=1"><?= t('Check now') ?></a></div><?php endif ?>
   </section>
   <?php if ($last): ?>
   <section class="panel">

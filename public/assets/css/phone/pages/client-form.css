@@ -54,3 +54,10 @@ dialog.window>.new-client>.col{
   flex-basis:100%;
   text-align:end;
 }
+/* the admin's six durations: two rows of three */
+.new-client .choices.terms{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.new-client .choices.terms label:has(input[value="trial"]){
+  grid-column:auto;
+}

@@ -565,3 +565,12 @@ label,
 .form[data-add-package]>.part>.block>.choices.picks label>span{
   padding:6px 12px;
 }
+/* the paying button keeps its words and amount on one line */
+.form-foot .btn[data-submit]{
+  flex:3 1 200px;
+  max-width:320px;
+}
+.form-foot .btn[data-submit]~.btn,
+.form-foot .btn:has(~.btn[data-submit]){
+  flex:1 1 90px;
+}

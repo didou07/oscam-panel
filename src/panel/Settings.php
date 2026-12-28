@@ -10,6 +10,12 @@ trait PanelSettings
         return $value === false ? self::SETTINGS[$key][3] : (int) $value;
     }
 
+    /** Off means the panel never asks GitHub for releases. */
+    public function updatesOn(): bool
+    {
+        return $this->db->value("SELECT value FROM settings WHERE key='update_check'") !== '0';
+    }
+
     public function saveSettings(array $input): void
     {
         $clean = [];
@@ -31,8 +37,7 @@ trait PanelSettings
             if (!isset((require dirname(__DIR__) . '/currencies.php')[$currency])) {
                 throw new UserError('Unknown currency');
             }
-            $clean += ['cfg_url' => $url, 'cfg_username' => trim((string) $input['username']), 'cfg_timezone' => $input['timezone'], 'cfg_currency' => $currency,
-                'cfg_wilaya' => empty($input['wilaya_on']) ? '0' : '1'];
+            $clean += ['cfg_url' => $url, 'cfg_username' => trim((string) $input['username']), 'cfg_timezone' => $input['timezone'], 'cfg_currency' => $currency];
             if (($input['password'] ?? '') !== '') {
                 $clean['cfg_password'] = $this->sec->encrypt((string) $input['password'], 'oscam');
             }

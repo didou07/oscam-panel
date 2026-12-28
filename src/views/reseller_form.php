@@ -44,6 +44,9 @@
     <label class="field row"><span><?= t('Renewal opens (days before expiry)') ?></span><input type="number" name="renew_days" min="0" max="3650" value="<?= (int) $rules['renew_days'] ?>" title="<?= t('0 = any time') ?>"></label>
   </div>
   </details>
+  <details class="fold part"><summary><?= t('CCcam info') ?></summary>
+  <?php require __DIR__ . '/parts/cccam.php' ?>
+  </details>
   <details class="fold part"><summary><?= t('Sign-in') ?></summary>
   <div class="fields">
     <label class="field"><?= t('Username') ?><input type="text" name="username" dir="ltr" value="<?= e($r['username']) ?>" required autocapitalize="none"></label>

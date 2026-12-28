@@ -65,3 +65,12 @@ test('rules: renewal opens only near the expiry date', function (): void {
     refused('Renewal opens on', fn() => $p->renewClient($seller(), $id, 1));
     same(0, $p->renewClient($admin(), $id, 1));
 });
+
+test('permissions: removing a package needs its own permission', function (): void {
+    [$p, $seller, , $client] = shop();
+    add($p, $seller(), 'karim', ['groups' => ['1', '2']]);
+    $id = (int) $client('karim')['id'];
+    rules($p, $seller(), ['remove' => 'anytime'], ['add', 'renew', 'addpack']);
+    refused('may not remove packages', fn() => $p->renewClient($seller(), $id, 1, '', null, ['groups' => ['1']]));
+    same('1,2', $client('karim')['groups']);
+});

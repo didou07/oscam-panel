@@ -56,8 +56,6 @@ final class Panel
         date_default_timezone_set($this->cfg['timezone']);
         $this->cfg['currency'] = $saved('currency') ?: 'DZD';
         currency($this->cfg['currency']);
-        // on unless the admin turned it off
-        $this->cfg['wilaya'] = (string) $saved('wilaya') !== '0';
         $this->api = new OscamApi($this->cfg['oscam']['url'], $this->cfg['oscam']['username'], $this->cfg['oscam']['password']);
     }
 

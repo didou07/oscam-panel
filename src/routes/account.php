@@ -11,7 +11,8 @@ function account_routes(): array
             if ($u['totp_enc'] === '') {
                 $_SESSION['totp_new'] ??= Security::totpSecret();
             }
-            view('account', ['secret' => $_SESSION['totp_new'] ?? '']);
+            view('account', ['secret' => $_SESSION['totp_new'] ?? '',
+                'cccam' => $u['role'] === 'admin' ? ($p->cccamFor((int) $u['id']) ?? $p->cccamOf((int) $u['id'])) : null]);
         }],
         ['POST', '/account/password', 'user', function (Panel $p, array $u): void {
             if (!password_verify(post('current'), $u['pw_hash'])) {
@@ -39,6 +40,12 @@ function account_routes(): array
         ['POST', '/account/perms', 'admin', function (Panel $p, array $u): void {
             $p->db->run('UPDATE users SET perms=? WHERE id=?', [implode(',', Panel::permList((array) ($_POST['perms'] ?? []))), $u['id']]);
             $p->audit($u['username'], 'account_edit', $u['username'], 'permissions', client_ip());
+            flash(t('Account saved'));
+            go('/account');
+        }],
+        ['POST', '/account/cccam', 'admin', function (Panel $p, array $u): void {
+            $p->saveCccam((int) $u['id'], $_POST);
+            $p->audit($u['username'], 'account_edit', $u['username'], 'cccam', client_ip());
             flash(t('Account saved'));
             go('/account');
         }],

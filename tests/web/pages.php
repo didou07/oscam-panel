@@ -36,7 +36,7 @@ test('web: every admin page opens, and sellers are kept out', function (): void 
     $admin = (new Browser($base))->signIn('boss', 'Boss-Passw0rd');
     $admin->post('/resellers', ['username' => 'seller', 'password' => 'Sell-Passw0rd']);
     $id = (int) $p->db->value("SELECT id FROM users WHERE username='seller'");
-    $pages = ['/resellers', "/resellers/$id", '/prices', '/servers', '/system', '/settings', '/audit'];
+    $pages = ['/resellers', "/resellers/$id", '/prices', '/system', '/settings', '/audit'];
     foreach ([...$pages, '/', '/account', '/balance', '/clients/new'] as $path) {
         $admin->get($path);
         same(200, $admin->status, $path);
@@ -122,14 +122,12 @@ test('web: prices, seller settings, balance and movements', function (): void {
     same(0, (int) $p->db->value('SELECT COUNT(*) FROM ledger'));
 });
 
-test('web: servers, settings, account and two-factor', function (): void {
+test('web: cccam info, settings, account and two-factor', function (): void {
     [$base, $p] = site();
     $b = (new Browser($base))->signIn('boss', 'Boss-Passw0rd');
-    $b->get('/servers');
-    $b->post('/servers', ['name' => 'Main', 'host' => 'example.org', 'port' => '12000']);
-    $b->sees('Server saved');
-    $b->post('/servers/1/delete');
-    same(0, (int) $p->db->value('SELECT COUNT(*) FROM servers'));
+    $b->get('/account');
+    $b->post('/account/cccam', ['cccam_name' => 'Main', 'cccam_host' => 'example.org', 'cccam_port' => '12000']);
+    same('example.org', $p->cccamFor(999)['host']);
     $b->get('/settings');
     $b->post('/settings', ['ban_after' => '7']);
     $b->sees('Settings saved');
@@ -172,4 +170,41 @@ test('web: seller rules and the admin\'s own permissions are saved and shown', f
     same(403, $b->status);
     $b->get('/account');
     same(200, $b->status);
+});
+
+test('web: edit, delete and disable are refused without the permission', function (): void {
+    [$base, $p] = site();
+    $admin = (new Browser($base))->signIn('boss', 'Boss-Passw0rd');
+    $admin->get('/clients/new');
+    $admin->post('/clients/new', ['username' => 'karim', 'password' => 'secret12', 'groups' => ['1'], 'expire_date' => '2040-01-01']);
+    $id = (int) $p->db->value("SELECT id FROM clients WHERE username='karim'");
+    $sid = $p->createUser('seller', 'Sell-Passw0rd', 'reseller');
+    $p->db->run('UPDATE clients SET reseller_id=? WHERE id=?', [$sid, $id]);
+    $p->db->run("UPDATE users SET perms='add,-edit,-delete,-toggle' WHERE id=?", [$sid]);
+    $before = $p->db->one('SELECT * FROM clients WHERE id=?', [$id]);
+    $seller = (new Browser($base))->signIn('seller', 'Sell-Passw0rd');
+    $seller->get("/clients/$id/edit");
+    same(403, $seller->status);
+    foreach (["/clients/$id/edit", "/clients/$id/delete", "/clients/$id/toggle"] as $path) {
+        $seller->get('/');
+        $seller->post($path, [], false);
+        same(403, $seller->status, $path);
+    }
+    foreach (['delete', 'disable', 'enable'] as $action) {
+        $seller->get('/');
+        $seller->post('/clients/bulk', ['action' => $action, 'ids' => [$id]]);
+    }
+    same($before, $p->db->one('SELECT * FROM clients WHERE id=?', [$id]));
+});
+
+test('web: update alerts off means no update check', function (): void {
+    [$base, $p] = site();
+    $b = (new Browser($base))->signIn('boss', 'Boss-Passw0rd');
+    $b->get('/system');
+    $b->sees('Check now');
+    $b->post('/system/update-check', []);
+    ok(!$p->updatesOn(), 'update alerts stayed on');
+    ok(!str_contains($b->body, 'Check now'), 'check button still shown');
+    $b->post('/system/update-check', ['on' => '1']);
+    ok($p->updatesOn(), 'update alerts stayed off');
 });

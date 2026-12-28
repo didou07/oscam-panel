@@ -369,3 +369,11 @@ input::placeholder{
 .content .users tbody tr[class] td.c-user strong{
   padding-inline:3px;
 }
+/* settings tabs: four equal parts, icon over its name */
+.content>.tabs .btn{
+  flex:1 1 0;
+  flex-direction:column;
+  justify-content:center;
+  padding-block:5px;
+  line-height:1.3;
+}

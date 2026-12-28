@@ -14,7 +14,7 @@
 foreach (['phone' => '(max-width: 760px)', 'computer' => '(min-width: 761px)'] as $device => $media):
     foreach (['base', 'shell', 'components', 'forms', 'tables', 'dialogs',
         'pages/login', 'pages/clients', 'pages/client-form', 'pages/card', 'pages/resellers', 'pages/reseller-form',
-        'pages/prices', 'pages/balance', 'pages/audit', 'pages/servers', 'pages/settings', 'pages/account', 'compact'] as $sheet):
+        'pages/prices', 'pages/balance', 'pages/audit', 'pages/settings', 'pages/account', 'compact'] as $sheet):
         if (is_file(dirname(__DIR__, 2) . "/public/assets/css/$device/$sheet.css")): ?>
 <link rel="stylesheet" href="<?= asset("css/$device/$sheet.css") ?>" media="<?= $media ?>">
 <?php endif; endforeach; endforeach ?>
@@ -27,6 +27,10 @@ $messages = '';
 foreach ($flash as [$kind, $text]) {
     $messages .= '<div class="flash ' . e($kind) . '" role="status">' . icon($kind === 'ok' ? 'check' : 'alert') . '<span>' . e($text) . '</span></div>';
 }
+// saved and error messages float over the page, so nothing below them moves
+if ($messages !== '') {
+    $messages = '<div class="toasts">' . $messages . '</div>';
+}
 $here = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $link = fn(string $url, string $ic, string $label, bool $on = false, string $class = '', string $mark = '') =>
     '<a href="' . $url . '" class="' . $class . ($on || $here === $url ? ' active' : '') . '">' . icon($ic) . ($mark === '' ? '<span>' . e($label) . '</span>' : '<span dir="ltr">' . e($label) . $mark . '</span>') . '</a>';
@@ -35,7 +39,7 @@ $brand = '<div class="brand">' . icon('logo') . '<span dir="ltr">OSCam Panel' . 
     . '<button type="button" class="btn icon" data-theme-toggle title="' . t('Theme') . '" aria-label="' . t('Theme') . '"><span class="in-light">' . icon('moon') . '</span><span class="in-dark">' . icon('sun') . '</span></button></div>';
 if ($user):
     $admin = $user['role'] === 'admin';
-    $setup = ['/settings' => t('General'), '/servers' => t('Card servers'), '/system' => t('System'), '/audit' => t('Log')];
+    $setup = ['/settings' => t('General'), '/system' => t('System'), '/audit' => t('Log')];
     $sellers = str_starts_with($here, '/resellers');
     $clients = $here === '/' || str_starts_with($here, '/clients'); ?>
 <div class="app">
@@ -56,9 +60,9 @@ if ($user):
     <div class="spacer"></div>
     <?php if (!$admin): ?><a class="wallet" href="/balance"><span><?= t('Your balance') ?></span> <b><?= money((int) $user['balance']) ?></b></a><?php endif ?>
     <?= $link('/account', 'user', $user['username'], false, '', admin_star($admin)) ?>
-    <form method="post" action="/logout"><?= csrf_field() ?><button title="<?= t('Log out') ?>"><?= icon('out') ?><span><?= t('Log out') ?></span></button></form>
+    <form method="post" action="/logout" data-confirm="<?= t('Log out?') ?>"><?= csrf_field() ?><button title="<?= t('Log out') ?>"><?= icon('out') ?><span><?= t('Log out') ?></span></button></form>
   </nav>
-  <main class="content"><?php if ($admin && isset($setup[$here])): ?><nav class="tabs" aria-label="<?= t('Settings') ?>"><?php foreach ($setup as $url => $label): ?><a class="btn<?= $here === $url ? ' primary' : '' ?>" href="<?= $url ?>"><?= icon(['/settings' => 'sliders', '/servers' => 'server', '/system' => 'refresh', '/audit' => 'list'][$url]) ?><?= $label ?></a><?php endforeach ?></nav><?php endif ?><?php if ($newer !== null && $here !== '/system'): ?><a class="flash notice update-note" href="/system"><?= icon('refresh') ?><span><?= e(sprintf(t('Version %s is available'), $newer)) ?></span></a><?php endif ?><?= $messages . decorate($body) ?></main>
+  <main class="content"><?php if ($admin && isset($setup[$here])): ?><nav class="tabs" aria-label="<?= t('Settings') ?>"><?php foreach ($setup as $url => $label): ?><a class="btn<?= $here === $url ? ' primary' : '' ?>" href="<?= $url ?>"><?= icon(['/settings' => 'sliders', '/system' => 'refresh', '/audit' => 'list'][$url]) ?><?= $label ?></a><?php endforeach ?></nav><?php endif ?><?php if ($newer !== null && $here !== '/system'): ?><a class="flash notice update-note" href="/system"><?= icon('refresh') ?><span><?= e(sprintf(t('Version %s is available'), $newer)) ?></span></a><?php endif ?><?= $messages . decorate($body) ?></main>
   <nav class="tabbar" aria-label="<?= t('Quick navigation') ?>">
     <?= $link('/', 'users', t('Clients')) ?>
     <?= $admin ? $link('/resellers', 'store', t('Resellers'), $sellers) : $link('/balance', 'card', t('Balance')) ?>
