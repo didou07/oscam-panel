@@ -28,11 +28,11 @@ $parse = function (array $r) use ($bill): array {
 }; ?>
 <?php if ($rows): $heads = ['time' => t('Time'), 'op' => t('Operation'), 'client' => t('Client'), 'term' => t('Duration'), 'packs' => t('Packages')]
   + ($balance === null ? ['seller' => t('Seller')] : []) + ['sum' => t('Amount'), 'after' => t('Balance after')]; ?>
+<?php foreach ($days as $date => $list): ?>
 <table class="moves">
-  <thead><tr><?php foreach ($heads as $head): ?><th><?= $head ?></th><?php endforeach ?></tr></thead>
-  <tbody><?php foreach ($days as $date => $list): ?>
-  <tr class="day"><th colspan="<?= count($heads) ?>"><bdi dir="ltr"><?= e((string) $date) ?></bdi></th></tr>
-  <?php foreach ($list as $r): [$title, $client, $term, $packs] = $parse($r); $amount = (int) $r['amount']; ?>
+  <thead><tr class="day"><th colspan="<?= count($heads) ?>"><bdi dir="ltr"><?= e((string) $date) ?></bdi></th></tr>
+  <tr><?php foreach ($heads as $head): ?><th><?= $head ?></th><?php endforeach ?></tr></thead>
+  <tbody><?php foreach ($list as $r): [$title, $client, $term, $packs] = $parse($r); $amount = (int) $r['amount']; ?>
   <tr class="move <?= $amount >= 0 ? 'ok' : 'err' ?><?= $client === '' ? ' plain' : '' ?>">
     <td class="m-time" data-label="<?= $heads['time'] ?>"><bdi dir="ltr"><?= e(substr($r['created_at'], 11, 5)) ?></bdi></td>
     <td class="m-op"><b><?= e($title) ?></b></td>
@@ -42,7 +42,6 @@ $parse = function (array $r) use ($bill): array {
     <?php if ($balance === null): ?><td class="m-seller" data-label="<?= $heads['seller'] ?>"><bdi><?= e($r['username']) ?></bdi><?php if ($r['actor'] !== $r['username']): ?><small><?= t('By') ?> <bdi><?= e($r['actor']) ?></bdi></small><?php endif ?></td><?php endif ?>
     <td class="m-sum" data-label="<?= $heads['sum'] ?>"><b><bdi dir="ltr"><?= ($amount > 0 ? '+' : '') . number_format($amount) ?></bdi> <?= e(currency()) ?></b></td>
     <td class="m-after" data-label="<?= $heads['after'] ?>"><bdi><?= e(money((int) $r['balance'])) ?></bdi></td>
-  </tr><?php endforeach ?>
-  <?php endforeach ?></tbody>
-</table><?php endif ?></div>
+  </tr><?php endforeach ?></tbody>
+</table><?php endforeach ?><?php endif ?></div>
 <?php if ($balance !== null): ?></div><?php endif ?>

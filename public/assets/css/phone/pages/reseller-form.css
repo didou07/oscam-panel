@@ -69,3 +69,7 @@
   border-bottom:1px solid var(--border);
   margin:-8px -10px 8px;
 }
+.reseller-edit .field.row select{
+  width:200px;
+  flex:none;
+}

@@ -244,15 +244,18 @@ function refreshPlans(form, groups) {
   var days = box ? Number(box.getAttribute("data-days")) : 0;
   var upgrade = function (months) {
     var added = groups.filter(function (g) { return current.indexOf(g) < 0; });
-    if (!box || !added.length || !days) { return 0; }
+    var mode = box && box.getAttribute("data-diff");
+    if (!box || !added.length || !days || mode === "none") { return 0; }
     // same rule as Billing::upgradeFee
     var up = form.querySelector("input[data-upgrade]");
     var own = up && up.getAttribute("data-months");
-    var rates = [months].concat((own ? own.split(",") : radios.map(function (r) { return r.value; })).map(Number).filter(Boolean));
+    var rates = (own ? own.split(",") : radios.map(function (r) { return r.value; })).map(Number).filter(Boolean);
+    if (mode !== "full") { rates.unshift(months); }
     var rate = rates.filter(function (m) { return total(current, m, true) !== null && total(groups, m, true) !== null; })[0] || months;
     var after = total(groups, rate, true);
     var before = total(current, rate, true);
     var gap = Math.max(0, (after === null ? total(groups, rate, false) : after) - (before === null ? total(current, rate, false) : before));
+    if (mode === "full") { return gap * Math.max(1, Math.ceil((days - 1) * 12 / (rate * 365))); }
     return Math.ceil(gap * days * 12 / (rate * 365));
   };
   if (form.hasAttribute("data-add-package") && groups.length) { groups = current.concat(groups); }

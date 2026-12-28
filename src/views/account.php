@@ -25,4 +25,13 @@
   <div class="form-foot"><button class="btn primary"><?= $secret ? t('Turn on') : t('Turn off') ?></button></div>
   <?php if ($secret): ?></details><script src="<?= asset('qrcode.js') ?>"></script><?php endif ?>
 </form>
+<?php if ($user['role'] === 'admin'): ?>
+<form method="post" action="/account/perms" class="panel narrow form"><?= csrf_field() ?>
+  <h2><?= t('Permissions') ?></h2>
+  <div class="block checks perms"><?php foreach (Panel::PERMS as $k => $label): ?>
+    <label><input type="checkbox" name="perms[]" value="<?= $k ?>" <?= Panel::can($user, $k) ? 'checked' : '' ?>> <?= e(t($label)) ?></label><?php endforeach ?>
+  </div>
+  <div class="form-foot"><button class="btn primary"><?= icon('check') ?><?= t('Save') ?></button></div>
+</form>
+<?php endif ?>
 </div>

@@ -88,3 +88,24 @@
   background:none;
   box-shadow:none;
 }
+
+/* one table for each day */
+.content .panel.feed:has(.moves){
+  background:none;
+  border:0;
+  box-shadow:none;
+}
+.feed:has(.moves)>:is(.toolbar,.summary-row){
+  background:var(--surface);
+  border:1px solid var(--line);
+}
+.content table.moves{
+  width:100%;
+  table-layout:fixed;
+  margin:14px 0 0;
+  background:var(--surface);
+  border:1px solid var(--line);
+}
+.content table.moves td{
+  overflow-wrap:anywhere;
+}

@@ -229,7 +229,9 @@
   color:var(--on-primary);
 }
 .flash{
+  width:100%;
   max-width:var(--form-split);
+  margin-inline:auto!important;
   background:var(--ok-soft);
   color:var(--ok);
   transition:opacity .4s;

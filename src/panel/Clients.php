@@ -65,6 +65,8 @@ trait PanelClients
             $groups = $this->groupsFor($actor, self::groupList($in['groups'] ?? ''));
             if ($actor['role'] === 'admin') {
                 $expiry = V::expiry((string) ($in['expire_date'] ?? ''));
+                // the admin's trials are not counted; a date changed by hand is a normal account
+                $trial = (int) (($in['term'] ?? '') === 'trial' && $expiry === date('Y-m-d', strtotime('+1 day')));
             } elseif (($in['months'] ?? '') === '0') {
                 if ($this->trialsLeft($actor) < 1) {
                     throw new UserError(t('No trials left today'));
@@ -112,6 +114,12 @@ trait PanelClients
             $admin = $actor['role'] === 'admin';
             $date = $admin ? $date : $c['expire_date'];
             $groups = $admin ? $this->groupsFor($actor, self::groupList($in['groups'] ?? '')) : $c['groups'];
+            if ($admin) {
+                if ($date !== $c['expire_date'] && !self::can($actor, 'renew')) {
+                    throw new UserError(t('You may not renew clients'));
+                }
+                $this->mayChange($actor, V::groups($c['groups']), V::groups($groups));
+            }
             // switched off or not permitted: keep the stored value
             $wilaya = $this->showsWilaya($actor) ? V::int((string) ($in['wilaya'] ?? $c['wilaya']), 0, count(WILAYAS), 'Wilaya') : (int) $c['wilaya'];
             $this->db->run("UPDATE clients SET pw_enc=?, expire_date=?, groups=?, wilaya=?, rev=rev+1, sync_op='upsert',

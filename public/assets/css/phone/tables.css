@@ -359,7 +359,7 @@ tbody tr:nth-child(even){
   flex-direction:row;
   gap:8px;
   padding:8px;
-  background:var(--accent-soft);
+  background:var(--surface);
   border-inline-start-width:0;
   font-size:.95rem;
 }

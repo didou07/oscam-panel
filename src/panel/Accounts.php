@@ -12,7 +12,19 @@ trait PanelAccounts
 
     public static function can(array $user, string $perm): bool
     {
-        return $perm === 'password' || $perm === 'card' || $user['role'] === 'admin' || in_array($perm, explode(',', $user['perms']), true);
+        if ($perm === 'password' || $perm === 'card') {
+            return true;
+        }
+        $list = explode(',', (string) ($user['perms'] ?? ''));
+        // "-name" is switched off; the admin has everything else
+        if (in_array("-$perm", $list, true)) {
+            return false;
+        }
+        if ($user['role'] === 'admin' || in_array($perm, $list, true)) {
+            return true;
+        }
+        // accounts saved before these were separate got them with "add"
+        return in_array($perm, ['renew', 'addpack', 'removepack'], true) && in_array('add', $list, true);
     }
 
     public function createUser(string $username, string $password, string $role): int

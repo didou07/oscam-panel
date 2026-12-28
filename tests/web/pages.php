@@ -92,7 +92,7 @@ test('web: prices, seller settings, balance and movements', function (): void {
     $b->sees('Gold');
     $b->post('/resellers', ['username' => 'seller', 'password' => 'Sell-Passw0rd']);
     $id = (int) $p->db->value("SELECT id FROM users WHERE username='seller'");
-    $b->post("/resellers/$id", ['username' => 'seller', 'active' => '1', 'perms' => ['add', 'edit'], 'groups' => ['1'], 'max_clients' => '5']);
+    $b->post("/resellers/$id", ['username' => 'seller', 'active' => '1', 'perms' => ['add', 'renew', 'addpack', 'removepack', 'edit'], 'groups' => ['1'], 'max_clients' => '5']);
     $b->sees('Reseller saved');
     $b->get("/resellers/$id");
     $b->post("/resellers/$id/balance", ['amount' => '2000', 'op' => 'add']);
@@ -153,4 +153,23 @@ test('web: the system page asks the root helper for an update only for a real re
     $b->get('/system');
     $b->post('/system/update/v9.9');
     $b->sees('This version is not available');
+});
+
+test('web: seller rules and the admin\'s own permissions are saved and shown', function (): void {
+    [$base, $p] = site();
+    $b = (new Browser($base))->signIn('boss', 'Boss-Passw0rd');
+    $b->post('/resellers', ['username' => 'seller', 'password' => 'Sell-Passw0rd']);
+    $id = (int) $p->db->value("SELECT id FROM users WHERE username='seller'");
+    $b->post("/resellers/$id", ['username' => 'seller', 'active' => '1', 'perms' => ['add'], 'groups' => ['1'],
+        'max_clients' => '0', 'rules_sent' => '1', 'diff' => 'full', 'remove' => 'anytime', 'renew_days' => '7']);
+    $b->sees('Reseller saved');
+    same(['diff' => 'full', 'remove' => 'anytime', 'renew_days' => 7], $p->rulesOf($id));
+    $b->get("/resellers/$id");
+    $b->sees('Package difference');
+    $b->post('/account/perms', ['perms' => ['add']]);
+    $b->sees('Account saved');
+    $b->post('/clients/1/delete', [], false);
+    same(403, $b->status);
+    $b->get('/account');
+    same(200, $b->status);
 });

@@ -27,7 +27,7 @@ $sec = fn(string $title) => '<section class="sec"><h3>' . $title . '</h3>';
     <?= $sec(t('Duration')) ?>
     <?php $until = $typed('expire_date', $client['expire_date'] ?? Billing::addMonths(date('Y-m-d'), 1)); ?>
     <?php if (!$client): ?>
-    <div class="block"><div class="choices terms" role="group" aria-label="<?= t('Choose the duration') ?>"><?php foreach ([...Billing::DURATIONS, 0] as $m): $end = $m ? Billing::addMonths(date('Y-m-d'), $m) : ''; ?><label><input type="radio" name="term" value="<?= $m ?>" data-until="<?= $end ?>"<?= $until === $end ? ' checked' : '' ?>><span><?= e($m ? months_label($m) : t('Unlimited')) ?></span></label><?php endforeach ?></div></div>
+    <div class="block"><div class="choices terms" role="group" aria-label="<?= t('Choose the duration') ?>"><?php foreach ([...Billing::DURATIONS, 0] as $m): $end = $m ? Billing::addMonths(date('Y-m-d'), $m) : ''; ?><label><input type="radio" name="term" value="<?= $m ?>" data-until="<?= $end ?>"<?= $until === $end ? ' checked' : '' ?>><span><?= e($m ? months_label($m) : t('Unlimited')) ?></span></label><?php endforeach ?><?php $tomorrow = date('Y-m-d', strtotime('+1 day')); ?><label><input type="radio" name="term" value="trial" data-until="<?= $tomorrow ?>"<?= $until === $tomorrow ? ' checked' : '' ?>><span><?= t('One-day trial') ?></span></label></div></div>
     <?php endif ?>
     <?php if ($client): ?><div class="block"><div class="chips dates"><?php foreach (Billing::DURATIONS as $m): ?><button type="button" class="btn small" data-add-months="<?= $m ?>">+<?= e(months_label($m)) ?></button><?php endforeach ?><button type="button" class="btn small" data-add-months="0"><?= t('Unlimited') ?></button></div></div><?php endif ?>
     <div class="fields">

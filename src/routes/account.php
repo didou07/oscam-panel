@@ -36,6 +36,12 @@ function account_routes(): array
             flash(t('Account saved'));
             go('/account');
         }],
+        ['POST', '/account/perms', 'admin', function (Panel $p, array $u): void {
+            $p->db->run('UPDATE users SET perms=? WHERE id=?', [implode(',', Panel::permList((array) ($_POST['perms'] ?? []))), $u['id']]);
+            $p->audit($u['username'], 'account_edit', $u['username'], 'permissions', client_ip());
+            flash(t('Account saved'));
+            go('/account');
+        }],
         ['POST', '/account/2fa', 'user', function (Panel $p, array $u): void {
             if (!password_verify(post('password'), $u['pw_hash'])) {
                 throw new UserError(t('The password is wrong'));

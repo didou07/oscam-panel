@@ -37,6 +37,12 @@
   <div class="block checks perms"><?php foreach (Panel::PERMS as $k => $label): ?>
     <label><input type="checkbox" name="perms[]" value="<?= $k ?>" <?= Panel::can($r, $k) ? 'checked' : '' ?>> <?= e(t($label)) ?></label><?php endforeach ?>
   </div>
+  <input type="hidden" name="rules_sent" value="1">
+  <div class="fields">
+    <label class="field row"><span><?= t('Package difference') ?></span><select name="diff"><?php foreach (['days' => 'By days left', 'full' => 'Whole periods', 'none' => 'Free'] as $k => $label): ?><option value="<?= $k ?>"<?= $rules['diff'] === $k ? ' selected' : '' ?>><?= t($label) ?></option><?php endforeach ?></select></label>
+    <label class="field row"><span><?= t('Package removal') ?></span><select name="remove"><?php foreach (['expired' => 'After expiry', 'anytime' => 'At renewal, no refund'] as $k => $label): ?><option value="<?= $k ?>"<?= $rules['remove'] === $k ? ' selected' : '' ?>><?= t($label) ?></option><?php endforeach ?></select></label>
+    <label class="field row"><span><?= t('Renewal opens (days before expiry)') ?></span><input type="number" name="renew_days" min="0" max="3650" value="<?= (int) $rules['renew_days'] ?>" title="<?= t('0 = any time') ?>"></label>
+  </div>
   </details>
   <details class="fold part"><summary><?= t('Sign-in') ?></summary>
   <div class="fields">

@@ -42,7 +42,8 @@ input[type=checkbox]{
 }
 .form>.flash,
 .form .col>.flash{
-  margin:10px 14px;
+  width:calc(100% - 28px);
+  margin:10px auto;
 }
 .field{
   display:flex;
@@ -424,6 +425,9 @@ select{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(72px,1fr));
 }
+.form[data-add-package]>.part>.block>.choices{
+  grid-template-columns:minmax(0,1fr);
+}
 .form>.block:first-of-type>.choices span,
 .form[data-add-package]>.part>.block>.choices span{
   min-width:0;
@@ -552,4 +556,12 @@ label,
 .fields:has(input[name=host])>.field,
 .fields>.field:has(select[name=timezone],select[name=currency]){
   max-width:100%;
+}
+
+.choices.terms label:has(input[value="trial"]){
+  grid-column:1/-1;
+  flex-basis:100%;
+}
+.form[data-add-package]>.part>.block>.choices.picks label>span{
+  padding:6px 12px;
 }

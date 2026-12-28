@@ -14,6 +14,17 @@ trait PanelRenewals
         return [$kept, array_values(array_diff($groups, $kept))];
     }
 
+    /** Refuses a change the account may not make. Packages no longer sold may always go. */
+    private function mayChange(array $actor, array $old, array $new, array $dropped = []): void
+    {
+        if (array_diff($new, $old) && !self::can($actor, 'addpack')) {
+            throw new UserError(t('You may not add packages'));
+        }
+        if (array_diff($old, $new, $dropped) && !self::can($actor, 'removepack')) {
+            throw new UserError(t('You may not remove packages'));
+        }
+    }
+
     private static function samePrices(Billing $bill, array $in): void
     {
         if (isset($in['prices']) && $in['prices'] !== $bill->stamp()) {
@@ -39,6 +50,12 @@ trait PanelRenewals
             $current = V::groups($c['groups']);
             $picked = self::groupList($in['groups'] ?? '');
             $groups = $c['groups'];
+            if ($months > 0 && !self::can($actor, 'renew')) {
+                throw new UserError(t('You may not renew clients'));
+            }
+            if ($months > 0 && ($opens = $this->renewOpens($actor, $c)) !== null) {
+                throw new UserError(sprintf(t('Renewal opens on %s.'), bidi($opens)));
+            }
             if ($actor['role'] !== 'admin') {
                 [$kept, $dropped] = $this->splitGroups($bill, $actor, $current);
                 $wanted = $picked === '' ? $kept : V::groups($picked);
@@ -52,7 +69,8 @@ trait PanelRenewals
                 $new = V::groups($groups);
                 $days = Billing::daysLeft($c['expire_date']);
                 $lost = array_diff($current, $new, $months === 0 ? $dropped : []);
-                if ($lost && $days && (int) $c['trial'] !== 1) {
+                $this->mayChange($actor, $current, $new, $dropped);
+                if ($lost && $days && (int) $c['trial'] !== 1 && $this->rulesOf((int) $actor['id'])['remove'] !== 'anytime') {
                     throw new UserError(sprintf(t('%s still has paid days. It can be removed after %s.'),
                         implode(', ', array_map($bill->name(...), $lost)), $c['expire_date']));
                 }
@@ -76,6 +94,7 @@ trait PanelRenewals
             }
             if ($actor['role'] === 'admin' && $picked !== '') {
                 $groups = $this->groupsFor($actor, $picked);
+                $this->mayChange($actor, $current, V::groups($groups));
             }
             $changed = V::groups($groups) !== $current;
             $date = $months ? Billing::addMonths(max(date('Y-m-d'), $c['expire_date']), $months) : $c['expire_date'];

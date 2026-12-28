@@ -263,3 +263,14 @@
   background:none;
   box-shadow:none;
 }
+
+/* one table for each day: the date stays, the column names are hidden */
+.content table.moves thead{
+  display:block;
+}
+.content table.moves thead tr:not(.day){
+  display:none;
+}
+.content table.moves{
+  margin-bottom:14px;
+}

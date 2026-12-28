@@ -160,7 +160,8 @@ input[list]::-webkit-calendar-picker-indicator{
 }
 .form>.flash,
 .form .col>.flash{
-  margin:var(--pad) var(--pad) 0;
+  width:calc(100% - 2 * var(--pad));
+  margin:var(--pad) auto 0;
 }
 .hint{
   padding:14px var(--pad);
@@ -487,4 +488,25 @@ dialog.window:has(.split){
 
 .phone-only{
   display:none!important;
+}
+/* wide forms: the box sits in the middle, with the same space on both sides */
+.fields{
+  container-type:inline-size;
+}
+@container (min-width:500px){
+  .fields>.field{
+    --side:max(110px,calc((100cqw - var(--box)) / 2));
+    grid-template-columns:var(--side) minmax(0,1fr) var(--side);
+  }
+  .fields>.field::before{
+    width:var(--side);
+  }
+  .fields .field>input:not([type=checkbox]):not([type=hidden]),
+  .fields .field>select,
+  .fields .field>.input-row{
+    width:auto;
+    max-width:none;
+    justify-self:stretch;
+    margin-inline:6px;
+  }
 }

@@ -10,7 +10,7 @@
   </dl>
   
   <div class="part"><h3><?= t('Packages') ?></h3>
-  <div class="block" data-current="<?= e(implode(',', $groups)) ?>" data-days="<?= \Billing::feeDays($client) ?>"><?= group_boxes($bill, $options, [], true, $groups) ?></div></div>
+  <div class="block" data-current="<?= e(implode(',', $groups)) ?>" data-days="<?= \Billing::feeDays($client) ?>" data-diff="<?= $bill->diffMode() ?>"><?= group_boxes($bill, $options, [], true, $groups) ?></div></div>
   <div class="plans" hidden data-prices="<?= e(json_encode($bill->prices())) ?>" data-only="<?= (int) $bill->bundlesOnly() ?>" data-bundles="<?= e(json_encode($bill->bundles())) ?>">
     <label><input type="radio" name="months" value="0" data-upgrade data-months="<?= e(implode(',', $months)) ?>" data-until="<?= e($client['expire_date']) ?>" data-cost="0" disabled><span><i></i><em hidden></em></span></label>
   </div>

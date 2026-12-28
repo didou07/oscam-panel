@@ -6,7 +6,14 @@ trait PanelResellers
 {
     public function updateReseller(int $id, array $in): void
     {
-        $perms = array_intersect(array_keys(self::PERMS), (array) ($in['perms'] ?? []));
+        $perms = self::permList((array) ($in['perms'] ?? []));
+        if (!empty($in['rules_sent'])) {
+            $this->db->run('REPLACE INTO settings(key,value) VALUES(?,?)', ["seller_rules_$id", json_encode([
+                'diff' => in_array($in['diff'] ?? '', ['days', 'full', 'none'], true) ? $in['diff'] : 'days',
+                'remove' => ($in['remove'] ?? '') === 'anytime' ? 'anytime' : 'expired',
+                'renew_days' => V::int((string) ($in['renew_days'] ?? '') ?: '0', 0, 3650, 'Renewal opens (days before expiry)'),
+            ])]);
+        }
         if (!empty($in['offers_sent'])) {
             $ids = array_column((new Billing($this))->bundles(), 'id');
             $shown = array_intersect($ids, (array) ($in['offers'] ?? []));
@@ -41,6 +48,30 @@ trait PanelResellers
             }
             $this->db->run("UPDATE users SET months=? WHERE id=? AND role='reseller'", [$own === $all ? '' : implode(',', $own), $id]);
         }
+    }
+
+    /** Unticked ones are stored as "-name", so "off" differs from "never saved". */
+    public static function permList(array $ticked): array
+    {
+        return array_map(fn(string $k) => in_array($k, $ticked, true) ? $k : "-$k", array_keys(self::PERMS));
+    }
+
+    /** @return array{diff:string,remove:string,renew_days:int} how a seller renews and changes packages */
+    public function rulesOf(int $id): array
+    {
+        $v = $this->db->value('SELECT value FROM settings WHERE key=?', ["seller_rules_$id"]);
+        $saved = $v === false ? [] : (array) json_decode((string) $v, true);
+        return $saved + ['diff' => 'days', 'remove' => 'expired', 'renew_days' => 0];
+    }
+
+    /** The date from which this account may renew the client, or null if it may now. */
+    public function renewOpens(array $actor, array $client): ?string
+    {
+        $days = $actor['role'] === 'admin' ? 0 : (int) $this->rulesOf((int) $actor['id'])['renew_days'];
+        if (!$days || (int) $client['trial'] === 1 || $client['expire_date'] === '' || Billing::daysLeft($client['expire_date']) <= $days) {
+            return null;
+        }
+        return (new DateTimeImmutable($client['expire_date']))->modify("-$days days")->format('Y-m-d');
     }
 
     /** OSCam allowedtimeframe value; empty means all day. */

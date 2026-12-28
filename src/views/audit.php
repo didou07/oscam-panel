@@ -36,10 +36,11 @@ foreach ($rows as $r) $days[local_time($r['created_at'], 'Y-m-d')][] = $r;
 <div id="results"><?php if (!$rows): echo empty_state('list', t('Nothing in the log.')); else: ?>
   <form method="post" action="/audit/clear" class="toolbar" data-confirm="<?= t('Clear the shown log?') ?>"><?= csrf_field() ?><input type="hidden" name="type" value="<?= e($type) ?>"><input type="hidden" name="q" value="<?= e($q) ?>"><button class="btn small danger"><?= icon('trash') ?><?= t('Clear') ?></button></form>
   <section class="panel feed">
+  <?php foreach ($days as $date => $list): $date = (string) $date; ?>
   <table class="moves events">
-    <thead><tr><th><?= t('Time') ?></th><th><?= t('Operation') ?></th><th><?= t('Target account') ?></th><th><?= t('Details') ?></th><th><?= t('Done by') ?></th><th>IP</th></tr></thead>
-    <tbody><?php foreach ($days as $date => $list): $date = (string) $date; ?>
-    <tr class="day"><th colspan="6"><?= $date === $today ? (lang() === 'ar' ? 'اليوم' : 'Today') : ($date === $yesterday ? t('Yesterday') : '<bdi dir="ltr">' . e($date) . '</bdi>') ?></th></tr>
+    <thead><tr class="day"><th colspan="6"><?= $date === $today ? (lang() === 'ar' ? 'اليوم' : 'Today') . ' · ' : ($date === $yesterday ? t('Yesterday') . ' · ' : '') ?><bdi dir="ltr"><?= e($date) ?></bdi></th></tr>
+    <tr><th><?= t('Time') ?></th><th><?= t('Operation') ?></th><th><?= t('Target account') ?></th><th><?= t('Details') ?></th><th><?= t('Done by') ?></th><th>IP</th></tr></thead>
+    <tbody>
     <?php foreach ($list as $r): [, $tone, $title] = $events[$r['action']] ?? ['activity', '', ucfirst(str_replace('_', ' ', $r['action']))]; $extra = $detail($r); $target = (string) $r['target']; ?>
     <tr class="move <?= $tone ?><?= $target === '' ? ' plain' : '' ?>">
       <td class="m-time" data-label="<?= t('Time') ?>"><time><?= e(local_time($r['created_at'], 'H:i')) ?></time></td>
@@ -48,7 +49,6 @@ foreach ($rows as $r) $days[local_time($r['created_at'], 'Y-m-d')][] = $r;
       <td class="m-packs<?= $extra === '' ? ' none' : '' ?>"><?= $extra === '' ? '—' : '<bdi>' . e($extra) . '</bdi>' ?></td>
       <td class="m-seller" data-label="<?= t('Done by') ?>"><span dir="ltr"><bdi><?= e($r['actor']) ?></bdi><?= admin_star((bool) $r['by_admin']) ?></span></td>
       <td class="m-after" data-label="IP"><bdi dir="ltr"><?= e($r['ip']) ?></bdi></td>
-    </tr><?php endforeach ?>
-    <?php endforeach ?></tbody>
-  </table>
+    </tr><?php endforeach ?></tbody>
+  </table><?php endforeach ?>
   </section><?php endif ?></div>

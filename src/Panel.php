@@ -19,7 +19,10 @@ final class Panel
     use PanelSync;
 
     public const PERMS = [
-        'add' => 'Add / renew',
+        'add' => 'Add clients',
+        'renew' => 'Renew',
+        'addpack' => 'Add packages',
+        'removepack' => 'Remove packages',
         'delete' => 'Delete clients',
         'edit' => 'Edit password',
         'rename' => 'Edit username',

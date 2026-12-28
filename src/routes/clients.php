@@ -25,7 +25,7 @@ function clients_routes(): array
             saved($p, 'Client saved.', $u);
             go(list_url());
         }],
-        ['GET', '/clients/(\d+)/package', 'add', function (Panel $p, array $u, string $id): void {
+        ['GET', '/clients/(\d+)/package', 'addpack', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/package";
             $c = $p->client($u, (int) $id);
             $bill = new Billing($p, $u);
@@ -39,7 +39,7 @@ function clients_routes(): array
             view('package', ['client' => $c, 'bill' => $bill, 'current' => $current, 'groups' => $groups, 'options' => $options,
                 'months' => $bill->monthsFor($u), 'balance' => (int) $u['balance']]);
         }],
-        ['POST', '/clients/(\d+)/package', 'add', function (Panel $p, array $u, string $id): void {
+        ['POST', '/clients/(\d+)/package', 'addpack', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/package";
             $c = $p->client($u, (int) $id);
             $added = array_map('intval', array_filter((array) ($_POST['groups'] ?? []), 'is_string'));
@@ -49,11 +49,14 @@ function clients_routes(): array
             saved($p, 'Package added.', $u, $charged);
             go(list_url());
         }],
-        ['GET', '/clients/(\d+)/renew', 'add', function (Panel $p, array $u, string $id): void {
+        ['GET', '/clients/(\d+)/renew', 'renew', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/renew";
             $c = $p->client($u, (int) $id);
             $bill = new Billing($p, $u);
             $admin = $u['role'] === 'admin';
+            if (($opens = $p->renewOpens($u, $c)) !== null) {
+                throw new UserError(sprintf(t('Renewal opens on %s.'), bidi($opens)));
+            }
             $current = V::groups($c['groups']);
             $groups = $current;
             $dropped = [];
@@ -62,16 +65,22 @@ function clients_routes(): array
                 [$groups, $dropped] = $p->splitGroups($bill, $u, $current);
                 [$options] = $p->splitGroups($bill, $u, seller_groups($p, $u));
             }
+            if (!Panel::can($u, 'addpack')) {
+                $options = array_values(array_intersect($options, $current));
+            }
             $loose = $admin ? [] : $bill->loose($groups);
             // a reseller cannot remove a paid package before it expires
-            $locked = !$admin && (int) $c['trial'] !== 1 && $c['expire_date'] !== '' && Billing::daysLeft($c['expire_date']) > 0;
+            $paid = !$admin && $p->rulesOf((int) $u['id'])['remove'] !== 'anytime'
+                && (int) $c['trial'] !== 1 && $c['expire_date'] !== '' && Billing::daysLeft($c['expire_date']) > 0;
+            // or the account may never remove one
+            $locked = $paid || !Panel::can($u, 'removepack');
             $picked = $locked ? $groups : array_values(array_diff($groups, $loose));
             view('renew', ['client' => $c, 'bill' => $bill, 'current' => $current, 'groups' => $groups, 'dropped' => $dropped,
-                'ticked' => $picked, 'loose' => $loose, 'locked' => $locked,
+                'ticked' => $picked, 'loose' => $loose, 'locked' => $locked, 'paid' => $paid,
                 'options' => $options, 'balance' => $admin ? null : (int) $u['balance'],
-                'plans' => plan_options($bill, $locked && $dropped ? [] : $bill->monthsFor($u), $picked, $c['expire_date'], $admin ? null : (int) $u['balance'])]);
+                'plans' => plan_options($bill, $paid && $dropped ? [] : $bill->monthsFor($u), $picked, $c['expire_date'], $admin ? null : (int) $u['balance'])]);
         }],
-        ['POST', '/clients/(\d+)/renew', 'add', function (Panel $p, array $u, string $id): void {
+        ['POST', '/clients/(\d+)/renew', 'renew', function (Panel $p, array $u, string $id): void {
             $_SESSION['back'] = "/clients/$id/renew";
             $charged = $p->renewClient($u, (int) $id, (int) post('months'), client_ip(), post('expect'), $_POST);
             saved($p, 'Client renewed.', $u, $charged);

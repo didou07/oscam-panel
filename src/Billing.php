@@ -180,13 +180,15 @@ final class Billing
     public function upgradeFee(array $old, array $new, int $months, int $days): int
     {
         $added = array_diff($new, $old);
-        if (!$added || $days <= 0 || $months <= 0) {
+        $mode = $this->diffMode();
+        if (!$added || $days <= 0 || $months <= 0 || $mode === 'none') {
             return 0;
         }
         // compare at real prices: an unpriced package counted as zero would be added for free
         $rate = $months;
         $before = null;
-        foreach ([$months, ...($this->seller ? $this->monthsFor($this->seller) : $this->months())] as $m) {
+        $own = $this->seller ? $this->monthsFor($this->seller) : $this->months();
+        foreach ($mode === 'full' ? $own : [$months, ...$own] as $m) {
             $price = $this->total($old, $m);
             if ($price !== null && $this->total($new, $m) !== null) {
                 [$rate, $before] = [$m, $price];
@@ -195,7 +197,17 @@ final class Billing
         }
         $gap = max(0, ($this->total($new, $rate) ?? $this->total($new, $rate, false)) - ($before ?? $this->total($old, $rate, false)));
         $year = $rate * 365;
+        if ($mode === 'full') {
+            // one day of slack: a 31-day month is still one month
+            return $gap * max(1, intdiv(($days - 1) * 12 + $year - 1, $year));
+        }
         return intdiv($gap * $days * 12 + $year - 1, $year);
+    }
+
+    /** How a package added before expiry is charged: by days left, in whole periods, or free. */
+    public function diffMode(): string
+    {
+        return $this->seller ? $this->p->rulesOf((int) $this->seller['id'])['diff'] : 'days';
     }
 
     public function upgradeMonths(array $user, array $groups): ?int
@@ -221,7 +233,7 @@ final class Billing
 
     public function stamp(): string
     {
-        return substr(hash('sha256', json_encode([$this->prices(), $this->bundles(), $this->bundlesOnly()])), 0, 16);
+        return substr(hash('sha256', json_encode([$this->prices(), $this->bundles(), $this->bundlesOnly(), $this->diffMode()])), 0, 16);
     }
 
     /** Must run inside a transaction. */
