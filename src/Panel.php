@@ -11,6 +11,17 @@ require __DIR__ . '/panel/Sync.php';
 /** The panel: its configuration, database and OSCam connection. The work is in panel/. */
 final class Panel
 {
+    /** Trial usernames start with this; one Anti-Share pattern then covers them all. */
+    public const TRIAL_PREFIX = 'test-';
+    /** New username of a trial that has just become a paid account. */
+    public string $renamedTo = '';
+
+    /** True while test- names are reserved: the option is on, or the pattern is still in OSCam. */
+    public function prefixReserved(): bool
+    {
+        return $this->setting('trial_prefix') === 1 || (bool) $this->db->value("SELECT 1 FROM settings WHERE key='trial_pattern' AND value='1'");
+    }
+
     use PanelAccounts;
     use PanelResellers;
     use PanelClients;
@@ -33,6 +44,9 @@ final class Panel
     public const SETTINGS = [
         'ban_after' => ['Wrong attempts', 3, 100, 5],
         'ban_minutes' => ['Block minutes', 0, 525600, 60],
+        'trial_prefix' => ['Trial names start with test-', 0, 1, 1],
+        'points_rate' => ['Points (% of sales)', 0, 100, 5],
+        'points_min' => ['Lowest conversion', 0, 1000000, 100],
         'purge_expired_days' => ['Delete expired (days)', 0, 3650, 0],
         'purge_audit_days' => ['Keep log (days)', 0, 3650, 0],
     ];

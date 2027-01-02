@@ -250,6 +250,28 @@ final class Billing
             [date('Y-m-d H:i:s'), $userId, $user['username'], $amount, $balance, mb_substr($note, 0, 120), $actor, $actor]);
     }
 
+    /** A seller earns points on money spent on subscriptions. Must run inside a transaction. */
+    public function earn(int $userId, int $charged): void
+    {
+        $points = intdiv(max(0, $charged) * $this->p->setting('points_rate'), 100);
+        $this->p->db->run('UPDATE users SET points=points+? WHERE id=?', [$points, $userId]);
+    }
+
+    /** All points move to the balance, 1 point = 1 unit of money. */
+    public function redeem(int $userId): int
+    {
+        return $this->p->db->tx(function () use ($userId): int {
+            $user = $this->p->db->one('SELECT username, points FROM users WHERE id=?', [$userId]);
+            $points = (int) ($user['points'] ?? 0);
+            if ($points < max(1, $this->p->setting('points_min'))) {
+                throw new UserError(t('Not enough points'));
+            }
+            $this->p->db->run('UPDATE users SET points=0 WHERE id=?', [$userId]);
+            $this->move($userId, $points, 'Points', $user['username']);
+            return $points;
+        });
+    }
+
     public static function addMonths(string $from, int $months): string
     {
         $start = new DateTimeImmutable($from);

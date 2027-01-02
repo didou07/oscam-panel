@@ -17,7 +17,7 @@ $bulk = $may('toggle') || $may('delete');
   <h1 hidden><?= t('Clients') ?></h1>
 </header>
 <form method="get" action="/" class="search list-search toolbar">
-  <?php if ($may('add')): ?><a class="btn primary add-client" data-window="" href="/clients/new"><?= icon('plus') ?><?= t('Add client') ?></a><?php endif ?>
+  <?php if ($may('add')): ?><a class="btn primary add-client" data-window="" href="/clients/new"><?= icon('user-plus') ?><?= t('Add client') ?></a><?php endif ?>
   <?php if ($filter !== ''): ?><input type="hidden" name="state" value="<?= e($filter) ?>"><?php endif ?>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= t('Search by name') ?>" aria-label="<?= t('Search by name') ?>" autocomplete="off">
   <?php if (count($owners) > 1): ?><select name="owner" aria-label="<?= t('Seller') ?>" data-autosubmit>
@@ -86,7 +86,7 @@ $counters = ['ms' => lang() === 'ar' ? t('Response time') : 'Time', 'ok' => t('O
         <?php if ($days === null): ?><?= t('Unlimited') ?><?php else: ?><bdi><?= e($date) ?></bdi><small><?= $days < 0 ? sprintf(t('%s ago'), days_label(-$days, true)) : ($days === 0 ? t('Today') : sprintf(t('%s left'), days_label($days))) ?></small><?php endif ?></td>
       <td class="c-act"><div>
         <?php if ($may('toggle')) echo action_button("/clients/$id/toggle", $c['disabled'] ? 'play' : 'pause', $c['disabled'] ? t('Enable') : t('Disable'), 'icon'); ?>
-        <?php if ($may('renew') && $date !== ''): ?><a class="btn icon" data-window="" href="/clients/<?= $id ?>/renew" title="<?= t('Renew') ?>" aria-label="<?= t('Renew') ?>"><?= icon('refresh') ?></a><?php elseif ($may('renew')): ?><i class="btn icon ghost" aria-hidden="true"></i><?php endif ?>
+        <?php if ($may('renew') && $date !== ''): ?><a class="btn icon" data-window="" href="/clients/<?= $id ?>/renew" title="<?= t('Renew') ?>" aria-label="<?= t('Renew') ?>"><?= icon('renew') ?></a><?php elseif ($may('renew')): ?><i class="btn icon ghost" aria-hidden="true"></i><?php endif ?>
         <?php if ($balance !== null && $may('addpack') && $days !== null && $days > 0): ?><a class="btn icon" data-window="" href="/clients/<?= $id ?>/package" title="<?= t('New package') ?>" aria-label="<?= t('New package') ?>"><?= icon('plus') ?></a><?php elseif ($may('addpack') && $balance !== null): ?><i class="btn icon ghost" aria-hidden="true"></i><?php endif ?>
         <?php if ($may('edit')): ?><a class="btn icon" data-window="" href="/clients/<?= $id ?>/edit" title="<?= t('Edit') ?>" aria-label="<?= t('Edit') ?>"><?= icon('edit') ?></a><?php endif ?>
         <?php if ($may('card')): ?><a class="btn icon" href="/clients/<?= $id ?>/card" title="<?= t('Card') ?>" aria-label="<?= t('Card') ?>"><?= icon('card') ?></a><?php endif ?>
@@ -99,7 +99,7 @@ $counters = ['ms' => lang() === 'ar' ? t('Response time') : 'Time', 'ok' => t('O
 </table></div>
 <?php else: ?>
 <?= $all || $q !== '' ? empty_state('search', t('No clients match.'), '<a class="btn" href="/">' . e(t('Show all')) . '</a>')
-    : empty_state('users', t('No clients yet.'), $may('add') ? '<a class="btn primary" data-window="" href="/clients/new">' . icon('plus') . e(t('Add client')) . '</a>' : '') ?>
+    : empty_state('users', t('No clients yet.'), $may('add') ? '<a class="btn primary" data-window="" href="/clients/new">' . icon('user-plus') . e(t('Add client')) . '</a>' : '') ?>
 <?php endif ?>
 <?php if ($pages > 1): ?><nav class="pages" aria-label="<?= t('Pages') ?>"><?php for ($i = 1; $i <= $pages; $i++): ?><a class="btn<?= $i === $page ? ' primary' : '' ?>" href="<?= $link(['page' => $i]) ?>"><?= $i ?></a><?php endfor ?></nav><?php endif ?>
 </div>

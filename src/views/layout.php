@@ -51,11 +51,11 @@ if ($user):
     <?php if ($admin): ?>
       <?= $link('/resellers', 'store', t('Resellers'), $sellers, 'in-bar') ?>
       <?= $link('/prices', 'chart', t('Prices'), false, 'in-bar') ?>
-      <?= $link('/balance', 'list', t('Movements')) ?>
+      <?= $link('/balance', 'swap', t('Movements')) ?>
       <?= $link('/settings', 'sliders', t('Settings'), isset($setup[$here])) ?>
     <?php else: ?>
-      <?php if (Panel::can($user, 'add')) echo $link('/clients/new', 'plus', t('Add client'), false, 'in-bar'); ?>
-      <?= $link('/balance', 'card', t('Balance'), false, 'in-bar') ?>
+      <?php if (Panel::can($user, 'add')) echo $link('/clients/new', 'user-plus', t('Add client'), false, 'in-bar'); ?>
+      <?= $link('/balance', 'wallet', t('Balance'), false, 'in-bar') ?>
     <?php endif ?>
     <div class="spacer"></div>
     <?php if (!$admin): ?><a class="wallet" href="/balance"><span><?= t('Your balance') ?></span> <b><?= money((int) $user['balance']) ?></b></a><?php endif ?>
@@ -65,10 +65,10 @@ if ($user):
   <main class="content"><?php if ($admin && isset($setup[$here])): ?><nav class="tabs" aria-label="<?= t('Settings') ?>"><?php foreach ($setup as $url => $label): ?><a class="btn<?= $here === $url ? ' primary' : '' ?>" href="<?= $url ?>"><?= icon(['/settings' => 'sliders', '/system' => 'refresh', '/audit' => 'list'][$url]) ?><?= $label ?></a><?php endforeach ?></nav><?php endif ?><?php if ($newer !== null && $here !== '/system'): ?><a class="flash notice update-note" href="/system"><?= icon('refresh') ?><span><?= e(sprintf(t('Version %s is available'), $newer)) ?></span></a><?php endif ?><?= $messages . decorate($body) ?></main>
   <nav class="tabbar" aria-label="<?= t('Quick navigation') ?>">
     <?= $link('/', 'users', t('Clients')) ?>
-    <?= $admin ? $link('/resellers', 'store', t('Resellers'), $sellers) : $link('/balance', 'card', t('Balance')) ?>
-    <?php if (Panel::can($user, 'add')): ?><a class="fab" data-window="" href="/clients/new" aria-label="<?= t('Add client') ?>"><?= icon('plus') ?></a><?php endif ?>
+    <?= $admin ? $link('/resellers', 'store', t('Resellers'), $sellers) : $link('/balance', 'wallet', t('Balance')) ?>
+    <?php if (Panel::can($user, 'add')): ?><a class="fab" data-window="" href="/clients/new" aria-label="<?= t('Add client') ?>"><?= icon('user-plus') ?></a><?php endif ?>
     <?= $admin ? $link('/prices', 'chart', t('Prices')) : $link('/account', 'user', t('My account')) ?>
-    <?php if ($admin): ?><label for="menu"><?= icon('list') ?><span><?= t('More') ?></span></label>
+    <?php if ($admin): ?><label for="menu"><?= icon('grid') ?><span><?= t('More') ?></span></label>
     <?php else: /* no menu needed */ ?><form method="post" action="/logout" data-confirm="<?= t('Log out?') ?>"><?= csrf_field() ?><button><?= icon('out') ?><span><?= t('Log out') ?></span></button></form><?php endif ?>
   </nav>
 </div>

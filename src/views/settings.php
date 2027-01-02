@@ -12,6 +12,10 @@ $num = fn(string $k) => $field($k, t(Panel::SETTINGS[$k][0]), 'number', $values[
     <label class="field full"><?= t('Currency') ?><select name="currency" dir="ltr"><?php foreach (require __DIR__ . '/../currencies.php' as $code => $name): ?><option value="<?= $code ?>"<?= $code === $cfg['currency'] ? ' selected' : '' ?>><?= e("$code — $name") ?></option><?php endforeach ?></select></label>
     <label class="field full"><?= t('Time zone') ?><select name="timezone" dir="ltr"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option<?= $zone === $cfg['timezone'] ? ' selected' : '' ?>><?= e($zone) ?></option><?php endforeach ?></select></label>
   </div></section>
+  <section class="panel"><h2><?= t('Trials') ?></h2><div class="fields">
+    <label class="field full"><?= t('Trial names start with test-') ?><select name="trial_prefix"><?php foreach ([1 => 'Yes', 0 => 'No'] as $k => $label): ?><option value="<?= $k ?>"<?= $values['trial_prefix'] === $k ? ' selected' : '' ?>><?= t($label) ?></option><?php endforeach ?></select></label>
+  </div></section>
+  <section class="panel"><h2><?= t('Points') ?></h2><div class="fields"><?= $num('points_rate') ?><?= $num('points_min') ?></div></section>
   <section class="panel"><h2><?= t('Cleanup') ?></h2><div class="fields"><?= $num('purge_expired_days') ?><?= $num('purge_audit_days') ?></div></section>
   <section class="panel"><h2><?= t('Login protection') ?></h2><div class="fields">
     <?= $num('ban_after') ?><?= $num('ban_minutes') ?>

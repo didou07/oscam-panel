@@ -143,6 +143,9 @@ function saved(Panel $p, string $text, array $user, int $charged = 0): void
         $balance = (int) $p->db->value('SELECT balance FROM users WHERE id=?', [$user['id']]);
         $text .= ' ' . sprintf(t('%s was deducted. Your balance is now %s.'), money($charged), money($balance));
     }
+    if ($p->renamedTo !== '') {
+        $text .= ' ' . sprintf(t('New username: %s'), $p->renamedTo);
+    }
     $r = $p->sync();
     $r['failed'] ? flash("$text " . t('OSCam: will retry.'), 'err') : flash($text);
 }

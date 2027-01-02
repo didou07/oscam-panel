@@ -27,7 +27,7 @@
   <div class="fields">
     <label class="field row"><span><?= t('Client limit') ?></span><input type="number" min="0" name="max_clients" value="<?= (int) $r['max_clients'] ?>"></label>
     <input type="hidden" name="trial_sent" value="1">
-    <label class="check"><input type="checkbox" name="trial_daily" value="1" <?= $r['trial_limit'] > 0 ? 'checked' : '' ?>> <?= t('Daily trials') ?></label>
+    <label class="field row"><span><?= t('Daily trials') ?></span><input type="number" name="trial_limit" min="0" max="1000" value="<?= (int) $r['trial_limit'] ?>"></label>
     <?php [$from, $to] = array_pad(explode('-', $r['trial_hours']), 2, ''); ?>
     <label class="field row"><span><?= t('From hour') ?></span><input type="time" name="trial_from" value="<?= e($from) ?>"></label>
     <label class="field row"><span><?= t('To hour') ?></span><input type="time" name="trial_to" value="<?= e($to) ?>"></label>

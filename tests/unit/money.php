@@ -102,8 +102,46 @@ test('clients: one free trial a day', function (): void {
     [$p, $seller, , $client] = shop();
     $p->db->run("UPDATE users SET trial_limit=1 WHERE role='reseller'");
     same(0, add($p, $seller(), 'try1', ['months' => '0']));
-    same(1, (int) $client('try1')['trial']);
+    same(1, (int) $client('test-try1')['trial']);
     refused('No trials', fn() => add($p, $seller(), 'try2', ['months' => '0']));
+});
+
+test('trial: an ended trial is removed', function (): void {
+    [$p, $seller] = shop();
+    $p->db->run("UPDATE users SET trial_limit=10 WHERE role='reseller'");
+    add($p, $seller(), 'tmp1', ['months' => '0']);
+    $p->db->run("UPDATE clients SET expire_date='2000-01-01' WHERE username='tmp1'");
+    $p->cron();
+    same(0, (int) $p->db->value("SELECT COUNT(*) FROM clients WHERE username='tmp1' AND sync_op<>'delete'"));
+});
+
+test('points: earned on sales and moved to the balance', function (): void {
+    [$p, $seller] = shop();
+    add($p, $seller(), 'paid1');
+    same(50, (int) $seller()['points']);
+    $p->db->run("UPDATE users SET points=100");
+    (new Billing($p))->redeem((int) $seller()['id']);
+    same(9100, (int) $seller()['balance']);
+    same(0, (int) $seller()['points']);
+});
+
+test('trial: prefixed, and renamed when it becomes paid', function (): void {
+    [$p, $seller, , $client] = shop();
+    $p->db->run("UPDATE users SET trial_limit=10 WHERE role='reseller'");
+    add($p, $seller(), 'demo', ['months' => '0']);
+    $id = (int) $client('test-demo')['id'];
+    $p->renewClient($seller(), $id, 1);
+    same('demo', $p->renamedTo);
+    same(0, (int) $client('demo')['trial'] % 2);
+    refused('trials only', fn() => add($p, $seller(), 'test-paid'));
+});
+
+test('trial: the test- prefix can be switched off', function (): void {
+    [$p, $seller, , $client] = shop();
+    $p->db->run("UPDATE users SET trial_limit=10 WHERE role='reseller'");
+    $p->db->run("REPLACE INTO settings(key,value) VALUES('trial_prefix','0')");
+    add($p, $seller(), 'demo', ['months' => '0']);
+    same(1, (int) $client('demo')['trial']);
 });
 
 test('clients: cron removes long expired accounts', function (): void {
@@ -130,10 +168,10 @@ test('trial: adding a package is free and writes no movement', function (): void
     [$p, $seller, , $client] = shop();
     $p->db->run("UPDATE users SET trial_limit=1 WHERE role='reseller'");
     add($p, $seller(), 'try1', ['months' => '0']);
-    $c = $client('try1');
+    $c = $client('test-try1');
     same(0, $p->renewClient($seller(), (int) $c['id'], 0, '', $c['expire_date'], ['groups' => ['1', '2']]));
-    same('1,2', $client('try1')['groups']);
-    same(1, (int) $client('try1')['trial'], 'still a trial:');
+    same('1,2', $client('test-try1')['groups']);
+    same(1, (int) $client('test-try1')['trial'], 'still a trial:');
     same(10000, (int) $seller()['balance']);
     same(1, (int) $p->db->value('SELECT COUNT(*) FROM ledger'), 'only the top-up:');
 });
@@ -142,7 +180,7 @@ test('trial: renewing with a new package charges the subscription only', functio
     [$p, $seller, , $client] = shop();
     $p->db->run("UPDATE users SET trial_limit=1 WHERE role='reseller'");
     add($p, $seller(), 'try1', ['months' => '0']);
-    $c = $client('try1');
+    $c = $client('test-try1');
     same(1200, $p->renewClient($seller(), (int) $c['id'], 1, '', $c['expire_date'], ['groups' => ['1', '2']]));
     same(8800, (int) $seller()['balance']);
     same(2, (int) $client('try1')['trial'], 'trial ended, OSCam limits still to restore:');

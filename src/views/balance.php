@@ -3,6 +3,8 @@
 
 <?php ?><div class="side"><?php require __DIR__ . '/price_list.php'; endif ?>
 <div class="panel feed">
+<?php if ($balance !== null): ?><div class="summary-row"><p class="totals"><span><?= t('Points') ?>: <b class="plus"><?= $points ?></b></span><span><?= e(sprintf(t('Minimum to convert: %d'), $pointsMin)) ?></span></p>
+<?php if ($points >= $pointsMin): ?><form method="post" action="/balance/points" class="toolbar" data-confirm="<?= t('Convert all points to balance?') ?>"><?= csrf_field() ?><button class="btn small primary"><?= icon('coins') ?><?= t('Convert to balance') ?></button></form><?php endif ?></div><?php endif ?>
 <form method="get" action="/balance" class="toolbar">
   <?php if ($balance === null): ?><select name="owner" aria-label="<?= t('Seller') ?>" data-autosubmit><option value=""><?= t('All sellers') ?></option>
     <?php foreach ($sellers as $s): ?><option value="<?= (int) $s['id'] ?>"<?= $owner === (int) $s['id'] ? ' selected' : '' ?>><?= e($s['username']) ?></option><?php endforeach ?></select><?php endif ?>

@@ -35,7 +35,7 @@ trait PanelResellers
         ]);
         if (!empty($in['trial_sent'])) {
             $this->db->run("UPDATE users SET trial_limit=?, trial_hours=? WHERE id=? AND role='reseller'", [
-                empty($in['trial_daily']) ? 0 : 1,
+                V::int((string) ($in['trial_limit'] ?? '0'), 0, 1000, 'Daily trials'),
                 self::trialHours((string) ($in['trial_from'] ?? ''), (string) ($in['trial_to'] ?? '')),
                 $id,
             ]);

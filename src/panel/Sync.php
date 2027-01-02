@@ -40,7 +40,12 @@ trait PanelSync
                     } else {
                         $this->api->saveUser($c['username'], $this->password($c), $c['expire_date'], (bool) $c['disabled'], $c['groups'], $c['description'], self::trialLimits($c));
                         if ($c['trial']) {
-                            $this->api->setShareExempt($c['username'], (int) $c['trial'] === 1);
+                            $on = (int) $c['trial'] === 1;
+                            $pattern = $on && $this->setting('trial_prefix') === 1 && str_starts_with($c['username'], self::TRIAL_PREFIX);
+                            $this->api->setShareExempt($pattern ? self::TRIAL_PREFIX . '*' : $c['username'], $on);
+                            if ($pattern) {
+                                $this->db->run("REPLACE INTO settings(key,value) VALUES('trial_pattern','1')");
+                            }
                         }
                         if ($c['disabled']) {
                             $this->api->setDisabled($c['username'], true);
@@ -64,6 +69,21 @@ trait PanelSync
             flock($lock, LOCK_UN);
         }
         return $result;
+    }
+
+    /** Option switched off: remove test-* once the last prefixed trial has ended. */
+    private function dropPattern(): void
+    {
+        if ($this->setting('trial_prefix') === 1 || !$this->prefixReserved()
+            || $this->db->value("SELECT 1 FROM clients WHERE trial=1 AND sync_op<>'delete' AND username LIKE 'test-%'")) {
+            return;
+        }
+        try {
+            $this->api->setShareExempt(self::TRIAL_PREFIX . '*', false);
+            $this->db->run("DELETE FROM settings WHERE key='trial_pattern'");
+        } catch (Throwable) {
+            // OSCam is not reachable: the next run tries again
+        }
     }
 
     private function cached(string $key, callable $fetch): array
@@ -99,9 +119,13 @@ trait PanelSync
                 $purged++;
             }
         }
-        // frees their Anti-Share exemption
-        $this->db->run("UPDATE clients SET trial=2, rev=rev+1, sync_op='upsert', sync_attempts=0, sync_next=0
-            WHERE trial=1 AND sync_op<>'delete' AND expire_date<?", [date('Y-m-d')]);
+        // an ended trial leaves the panel, OSCam and the Anti-Share exempt list
+        foreach ($this->db->all("SELECT id, username FROM clients WHERE trial=1 AND sync_op<>'delete' AND expire_date<?", [date('Y-m-d')]) as $c) {
+            $this->markDeleted((int) $c['id']);
+            $this->audit('system', 'client_auto_delete', $c['username']);
+            $purged++;
+        }
+        $this->dropPattern();
         $keep = $this->setting('purge_audit_days');
         if ($keep >= 30) {
             $this->db->run('DELETE FROM audit WHERE created_at<?', [gmdate('Y-m-d H:i:s', strtotime("-$keep days"))]);

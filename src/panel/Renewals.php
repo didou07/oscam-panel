@@ -103,6 +103,7 @@ trait PanelRenewals
             if ($actor['role'] !== 'admin' && !$free) {
                 $note = "Renew {$c['username']}: $months month(s)" . ($changed ? ", groups $groups" : '');
                 $bill->move((int) $actor['id'], -$charged, $note, $actor['username']);
+                $bill->earn((int) $actor['id'], $charged);
             }
             $this->db->run("UPDATE clients SET groups=?, expire_date=?, rev=rev+1, sync_op='upsert', sync_attempts=0, sync_next=0 WHERE id=?", [$groups, $date, $id]);
             if ($months > 0) {

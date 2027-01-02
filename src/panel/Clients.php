@@ -84,7 +84,16 @@ trait PanelClients
                 self::samePrices($bill, $in);
                 $charged = $bill->cost($groups, $months);
                 $bill->move((int) $actor['id'], -$charged, "New $name: $months month(s), groups $groups", $actor['username']);
+                $bill->earn((int) $actor['id'], $charged);
                 $expiry = Billing::addMonths(date('Y-m-d'), $months);
+            }
+            if ($trial && $this->setting('trial_prefix') === 1 && !str_starts_with($name, self::TRIAL_PREFIX)) {
+                $name = V::clientUser(self::TRIAL_PREFIX . $name);
+                if ($this->db->value('SELECT 1 FROM clients WHERE username=?', [$name])) {
+                    throw new UserError(t('This client username is already in use'));
+                }
+            } elseif (!$trial && str_starts_with($name, self::TRIAL_PREFIX) && $this->prefixReserved()) {
+                throw new UserError(t('Names starting with test- are for trials only'));
             }
             $wilaya = $this->showsWilaya($actor) ? V::int((string) ($in['wilaya'] ?? '0'), 0, count(WILAYAS), 'Wilaya') : 0;
             $this->db->run('INSERT INTO clients(username,pw_enc,reseller_id,expire_date,groups,wilaya,created_at,trial,trial_hours) VALUES(?,?,?,?,?,?,?,?,?)', [
@@ -126,12 +135,12 @@ trait PanelClients
                 sync_kick=MAX(sync_kick, ?), sync_attempts=0, sync_next=0 WHERE id=?",
                 [$enc, $date, $groups, $wilaya,
                     (int) ($enc !== $c['pw_enc']), $id]);
-            if ($date !== $c['expire_date']) {
-                $this->endTrial($id);
-            }
             $name = trim((string) ($in['username'] ?? $c['username']));
             if ($name !== $c['username']) {
                 $this->rename_client($actor, $c, $name, $ip);
+            }
+            if ($date !== $c['expire_date']) {
+                $this->endTrial($id);
             }
             $this->audit($actor['username'], 'client_edit', $c['username'], '', $ip);
         });
@@ -143,6 +152,9 @@ trait PanelClients
             throw new UserError(t('You may not change usernames'));
         }
         $name = V::clientUser($name);
+        if ($this->prefixReserved() && str_starts_with($name, self::TRIAL_PREFIX) !== str_starts_with($c['username'], self::TRIAL_PREFIX)) {
+            throw new UserError(t('Names starting with test- are for trials only'));
+        }
         if (in_array($name, $this->cfg['ignored_users'], true) || $this->db->value('SELECT 1 FROM clients WHERE username=? AND id<>?', [$name, $c['id']])) {
             throw new UserError(t('This client username is already in use'));
         }
@@ -170,7 +182,27 @@ trait PanelClients
 
     private function endTrial(int $id): void
     {
-        $this->db->run('UPDATE clients SET trial=2 WHERE id=? AND trial=1', [$id]);
+        $c = $this->db->one('SELECT * FROM clients WHERE id=? AND trial=1', [$id]);
+        if (!$c) {
+            return;
+        }
+        $this->db->run('UPDATE clients SET trial=2 WHERE id=?', [$id]);
+        if (!str_starts_with($c['username'], self::TRIAL_PREFIX) || !$this->prefixReserved()) {
+            return;
+        }
+        // a paid account must not match the exempt pattern: drop the prefix
+        $base = substr($c['username'], strlen(self::TRIAL_PREFIX));
+        $base = strlen($base) < 3 ? "u-$base" : $base;
+        $name = $base;
+        for ($i = 2; in_array($name, $this->cfg['ignored_users'], true) || $this->db->value('SELECT 1 FROM clients WHERE username=?', [$name]); $i++) {
+            $name = substr($base, 0, 28) . "-$i";
+        }
+        $password = $this->password($c);
+        $this->db->run('UPDATE clients SET username=?, pw_enc=? WHERE id=?', [$name, $this->sec->encrypt($password, "client:$name"), $id]);
+        $this->db->run("INSERT INTO clients(username,pw_enc,reseller_id,expire_date,groups,created_at,trial,sync_op) VALUES(?,?,?,?,?,?,1,'delete')",
+            [$c['username'], $c['pw_enc'], $c['reseller_id'], $c['expire_date'], $c['groups'], $c['created_at']]);
+        $this->audit('system', 'client_rename', $name, "was {$c['username']}");
+        $this->renamedTo = $name;
     }
 
     private function markDeleted(int $id): void

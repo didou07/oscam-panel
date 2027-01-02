@@ -19,7 +19,7 @@ function resellers_routes(): array
         }],
         ['POST', '/resellers', 'admin', function (Panel $p, array $u): void {
             $id = $p->createUser(post('username'), post('password'), 'reseller');
-            $p->db->run("UPDATE users SET perms='add,edit' WHERE id=?", [$id]);
+            $p->db->run("UPDATE users SET perms='add,edit', trial_limit=10 WHERE id=?", [$id]);
             $p->audit($u['username'], 'reseller_add', post('username'), '', client_ip());
             flash(t('Reseller added'));
             go("/resellers/$id");

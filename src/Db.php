@@ -70,6 +70,21 @@ final class Db
         }
         $this->addTrialColumns();
         $this->addAdminMarks();
+        $this->addPoints();
+    }
+
+    private function addPoints(): void
+    {
+        $missing = fn(): bool => !$this->value("SELECT 1 FROM pragma_table_info('users') WHERE name='points'");
+        if ($missing()) {
+            $this->tx(function () use ($missing): void {
+                if ($missing()) {
+                    // the old "Daily trials" checkbox (1) becomes 10 a day
+                    $this->pdo->exec('ALTER TABLE users ADD COLUMN points INTEGER NOT NULL DEFAULT 0;
+                        UPDATE users SET trial_limit=10 WHERE trial_limit=1');
+                }
+            });
+        }
     }
 
     // Columns only: user_version stays 6 so that 1.6 and 1.7 can still open the database.

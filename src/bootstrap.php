@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const PANEL_VERSION = '1.2';
+const PANEL_VERSION = '1.3';
 
 require __DIR__ . '/support/text.php';
 require __DIR__ . '/support/wilayas.php';

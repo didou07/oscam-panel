@@ -14,13 +14,13 @@ function decorate(string $html): string
         'globe' => 'Free domain', 
         'box' => 'Bundles', 
         'chart' => 'Prices', 
-        'card' => 'Balance|Your balance', 
-        'coins' => 'Deduct', 
-        'refresh' => 'Renew', 
+        'wallet' => 'Balance|Your balance', 'clock' => 'Trials', 
+        'coins' => 'Deduct|Points', 
+        'renew' => 'Renew', 
         'sliders' => 'Settings|Limits|System', 
-        'list' => 'Movements|Log|Details|Show text|Show', 
+        'swap' => 'Movements', 'history' => 'Log', 'list' => 'Details|Show text|Show', 
         'activity' => 'Cleanup', 
-        'plus' => 'Add|Add reseller|Add a server', 
+        'plus' => 'Add|Add a server', 'user-plus' => 'Add reseller', 
         'check' => 'Save', 'x' => 'Cancel', 'copy' => 'Copy|Copy text', 'share' => 'Share', 'search' => 'Search', 'back' => 'Back to clients', 
     ];
     static $map;

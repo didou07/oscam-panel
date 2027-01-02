@@ -2,7 +2,7 @@
 $picked = current(array_filter($plans, fn(array $o) => $o['checked'])) ?: null;
 $never = $client['expire_date'] === '';
 ?>
-<header class="page-head"><h1><?= icon('refresh') ?><?= sprintf(t('Renew %s'), e($client['username'])) ?></h1></header>
+<header class="page-head"><h1><?= icon('renew') ?><?= sprintf(t('Renew %s'), e($client['username'])) ?></h1></header>
 <?php if ($never || !$options): ?>
 <?= empty_state('alert', $never ? t('This client has no expiry date') : t('No package is available to you. Ask the admin.'), '<a class="btn" data-close href="' . e(list_url()) . '">' . e(t('Back to clients')) . '</a>') ?>
 <?php else: ?>
@@ -25,6 +25,6 @@ $never = $client['expire_date'] === '';
     <?php $action = 'renew'; $upgrade = $balance !== null && \Billing::daysLeft($client['expire_date']) ? $client['expire_date'] : ''; require __DIR__ . '/plans.php'; ?></div></div>
   </div>
   <div class="form-foot"><a class="btn" data-close href="<?= e(list_url()) ?>"><?= t('Cancel') ?></a>
-    <button class="btn primary" data-submit<?= $picked && ($balance === null || $picked['cost'] <= $balance) ? '' : ' disabled' ?>><?= icon('refresh') ?><?= $balance !== null && $picked ? e(sprintf(t('Renew and deduct %s'), money((int) $picked['cost']))) : t('Renew') ?></button></div>
+    <button class="btn primary" data-submit<?= $picked && ($balance === null || $picked['cost'] <= $balance) ? '' : ' disabled' ?>><?= icon('renew') ?><?= $balance !== null && $picked ? e(sprintf(t('Renew and deduct %s'), money((int) $picked['cost']))) : t('Renew') ?></button></div>
 </form>
 <?php endif ?>
